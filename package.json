@@ -1,0 +1,14 @@
+{
+  "name": "loa-editor",
+  "version": "1.0.0",
+  "description": "Local editor for Life of Adventure (LOA) content: browse, write stories, package mods.",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js --open",
+    "build": "node scripts/build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

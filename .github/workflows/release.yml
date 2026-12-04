@@ -1,0 +1,73 @@
+# Builds LOA Editor for Windows and Mac and publishes a GitHub release.
+# Runs when a version tag is pushed (git tag v1.0.0 && git push origin v1.0.0),
+# or by hand from the Actions tab (then it only builds, and keeps the zips as run artifacts).
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: win-x64, exe: LOAEditor.exe, smoke: true }
+          - { os: macos-latest, target: mac-arm64, exe: LOAEditor, smoke: true }
+          # Built on the Apple silicon runner from Intel Node; not started there.
+          - { os: macos-latest, target: mac-x64, exe: LOAEditor, smoke: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
+
+      - name: Build
+        run: node scripts/build.js --target ${{ matrix.target }}
+
+      - name: Smoke test
+        if: matrix.smoke
+        shell: bash
+        run: node scripts/smoke.js "dist/$(ls dist | grep -v '\.zip$' | grep -v '^build$')/${{ matrix.exe }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --title "LOA Editor $GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md

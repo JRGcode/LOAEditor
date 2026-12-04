@@ -2,19 +2,45 @@
 
 A local tool for browsing Life of Adventure (LOA) content and making your own: stories, events, decisions, artifacts and the rest. When it is ready, it packages your work as a Bannerlord mod you can share.
 
-It runs on your own computer and needs nothing but [Node.js](https://nodejs.org) (version 18 or later). It installs nothing, and nothing leaves your machine.
+It runs on your own computer, installs nothing, and nothing leaves your machine.
 
-## Start it
+## Download (Windows and Mac)
 
-Double-click **`start.cmd`**. It starts the editor and opens http://localhost:4317 in your browser.
+Get the zip for your computer from the [Releases](../../releases) page:
 
-Or, from this folder:
+- `win-x64` for Windows;
+- `mac-arm64` for Apple silicon Macs;
+- `mac-x64` for Intel Macs.
+
+Unzip it and double-click **LOAEditor** (`LOAEditor.exe` on Windows). A small window opens and the editor opens in your browser. Keep the window open while you work and close it to stop. Your settings, packs and packaged mods are saved in the unzipped folder.
+
+The app is not signed, so the first time you run it:
+
+- **Windows** may warn you. Click *More info*, then *Run anyway*.
+- **macOS** may refuse to open it. Open *System Settings → Privacy & Security* and click *Open Anyway*.
+
+## Run from source
+
+With [Node.js](https://nodejs.org) 18 or later, double-click **`start.cmd`** on Windows, or run this from this folder:
 
 ```powershell
-node server.js
+node server.js --open
 ```
 
-Then open http://localhost:4317. Close the window (or press Ctrl+C) to stop it.
+It opens http://localhost:4317. Close the window (or press Ctrl+C) to stop it.
+
+## Make a release
+
+1. Raise `version` in `package.json`.
+2. Commit, then tag and push that version:
+
+   ```powershell
+   git tag v1.0.1; git push origin main v1.0.1
+   ```
+
+The *Release* workflow builds the Windows and Mac apps (`scripts/build.js`), checks they start (`scripts/smoke.js`), and publishes them as a GitHub release.
+
+To build for your own computer only, run `node scripts/build.js`. The zip goes to `dist/`.
 
 ## Point it at your folders
 
@@ -80,8 +106,9 @@ Players install it by unzipping into `Bannerlord/Modules`, then ticking the mod 
 
 ```
 LOAEditor/
-  start.cmd      double-click to run
+  start.cmd      double-click to run (from source)
   server.js      the local server (no dependencies)
+  scripts/       build and smoke-test the Windows and Mac apps
   config.json    your settings
   public/        the editor itself
   packs/         your packs (unless packsDir points elsewhere)

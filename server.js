@@ -11,13 +11,36 @@ const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 const zlib = require('zlib');
+const os = require('os');
 
-const HERE = __dirname;
+// Run from source (node server.js), everything sits beside this file. Run as the packaged app
+// (one executable with the editor inside), your settings, packs and zips sit beside the
+// executable, and the editor's own files are unpacked to a temp folder.
+let sea = null;
+try { sea = require('node:sea'); if (!sea.isSea()) sea = null; } catch { sea = null; }
+const IS_APP = !!sea;
+
+function unpackApp() {
+  const manifest = JSON.parse(Buffer.from(sea.getAsset('manifest.json')).toString('utf8'));
+  const dir = path.join(os.tmpdir(), `loaeditor-${manifest.version}-${manifest.build}`);
+  for (const key of manifest.files) {
+    const file = path.join(dir, ...key.split('/'));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.from(sea.getAsset(key)));
+  }
+  return { dir, version: manifest.version };
+}
+
+const APP = IS_APP ? unpackApp() : { dir: __dirname, version: readVersion() };
+function readVersion() {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version; } catch { return 'dev'; }
+}
+const HERE = IS_APP ? path.dirname(process.execPath) : __dirname; // your data
 const CONFIG_FILE = path.join(HERE, 'config.json');
-const PUBLIC_DIR = path.join(HERE, 'public');
+const PUBLIC_DIR = path.join(APP.dir, 'public');
 const HISTORY_DIR = path.join(HERE, '.history');
-const BUNDLED_SCHEMAS = path.join(HERE, 'schemas');
-const BUNDLED_GUIDE = path.join(HERE, 'docs', 'modding-guide.md');
+const BUNDLED_SCHEMAS = path.join(APP.dir, 'schemas');
+const BUNDLED_GUIDE = path.join(APP.dir, 'docs', 'modding-guide.md');
 const EXPORTS_DIR = path.join(HERE, 'exports');
 
 const DEFAULT_CONFIG = {
@@ -37,7 +60,19 @@ function loadConfig() {
 }
 let config = loadConfig();
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2) + '\n');
-if (!fs.existsSync(CONFIG_FILE)) saveConfig();
+if (!fs.existsSync(CONFIG_FILE)) {
+  // First run: if LOA is not at the default place, look for it in the usual Steam folders.
+  const hasLoa = (d) => ['src/LOA.Content/ModuleData/LOA', 'ModuleData/LOA'].some((s) => fs.existsSync(path.join(d, s, 'pack.xml')));
+  if (!hasLoa(path.resolve(HERE, config.loaPath))) {
+    const game = 'steamapps/common/Mount & Blade II Bannerlord';
+    const steam = process.platform === 'win32'
+      ? ['C:/Program Files (x86)/Steam', 'C:/Program Files/Steam', ...'DEFGH'.split('').map((d) => `${d}:/SteamLibrary`)]
+      : [path.join(os.homedir(), 'Library/Application Support/Steam'), path.join(os.homedir(), '.steam/steam'), path.join(os.homedir(), '.local/share/Steam')];
+    const found = steam.map((s) => path.join(s, game, 'Modules', 'LOA')).find(hasLoa);
+    if (found) config.loaPath = found;
+  }
+  saveConfig();
+}
 
 const abs = (p) => path.resolve(HERE, p || '.');
 const exists = (p) => { try { return fs.existsSync(p); } catch { return false; } };
@@ -205,7 +240,7 @@ function packFile(folder, file) {
 
 /** Windows drive letters that exist, for the folder browser. */
 function drives() {
-  if (process.platform !== 'win32') return ['/'];
+  if (process.platform !== 'win32') return ['/', os.homedir()];
   const out = [];
   for (let c = 65; c <= 90; c++) { const d = String.fromCharCode(c) + ':\\'; if (exists(d)) out.push(d); }
   return out;
@@ -500,10 +535,28 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+const URL_HOME = `http://localhost:${config.port}`;
+const openBrowser = () => {
+  const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  execFile(cmd, [URL_HOME], () => {});
+};
+const wantBrowser = (IS_APP || process.argv.includes('--open')) && !process.argv.includes('--no-open');
+
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.log(`LOA Editor is already running at ${URL_HOME} (or another program uses port ${config.port}).`);
+    if (wantBrowser) openBrowser();
+  } else console.error('LOA Editor could not start:', e.message);
+  // Leave the window open long enough to read when started by a double-click.
+  setTimeout(() => process.exit(1), IS_APP ? 10000 : 0);
+});
+
 server.listen(config.port, '127.0.0.1', () => {
   const L = layout();
-  console.log(`LOA Editor running at http://localhost:${config.port}`);
+  console.log(`LOA Editor ${APP.version} running at ${URL_HOME}`);
   console.log(`  LOA:   ${L.loa}${L.content ? '' : '   (no LOA content found here: pick the folder in the app)'}`);
   console.log(`  Packs: ${L.packs}`);
   console.log(`  Game:  ${L.game || '(not found: town and clan names unavailable)'}`);
+  if (IS_APP) console.log('\nKeep this window open while you use the editor. Close it to stop.');
+  if (wantBrowser) openBrowser();
 });
