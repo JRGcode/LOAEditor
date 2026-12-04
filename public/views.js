@@ -1,0 +1,489 @@
+// Read-only, friendly views of content: event windows, artifact cards, story maps and readable effects.
+import { S, escapeHtml as esc, plain, idLink, artUrl, humanise, settlementName, kindInfo, lookup, usesOf } from './core.js';
+
+// ---------- text ----------
+
+/** Player text with {VARIABLES} highlighted. */
+export function richText(s) {
+  return esc(plain(s)).replace(/\{([A-Z_][A-Z0-9_.]*)\}/g, '<span class="var">{$1}</span>').replace(/\n/g, '<br>');
+}
+
+const num = (v) => Number(v);
+const signed = (n) => (n > 0 ? '+' : '') + n;
+const scopeTxt = (el) => (el.getAttribute('scope') ? ` <span class="muted">(${esc(el.getAttribute('scope').replace(/^scope:/, '').toUpperCase())})</span>` : '');
+
+/** "+8", "+4%", or a fraction "0.04" shown as "+4%" (kind="flat" keeps it a plain number). */
+export function bonusValue(el, fractions) {
+  const v = el.getAttribute('value') ?? '';
+  if (/%$/.test(v)) return v.startsWith('-') || v.startsWith('+') ? v : '+' + v;
+  if (!fractions || el.getAttribute('kind') === 'flat') return signed(num(v));
+  const pct = Math.round(num(v) * 1000) / 10;
+  return signed(pct) + '%';
+}
+
+export function statName(stat) {
+  return `<span class="stat" title="${esc(stat)}">${esc(humanise(stat || ''))}</span>`;
+}
+
+function modifierLine(el) {
+  const tag = el.nodeName;
+  if (tag === 'Roll') {
+    const flat = el.getAttribute('kind') === 'flat';
+    const f = (v) => (flat ? v : Math.round(num(v) * 1000) / 10 + '%');
+    return `${statName(el.getAttribute('stat'))} <b>${f(el.getAttribute('min'))} – ${f(el.getAttribute('max'))}</b>`;
+  }
+  if (el.hasAttribute('min') && el.hasAttribute('max') && !el.hasAttribute('value')) {
+    return `${statName(el.getAttribute('stat'))} <b>${esc(el.getAttribute('min'))} – ${esc(el.getAttribute('max'))}</b>${el.getAttribute('kind') ? ' ' + esc(el.getAttribute('kind')) : ''}`;
+  }
+  return `<b class="${String(el.getAttribute('value')).startsWith('-') ? 'neg' : 'pos'}">${esc(bonusValue(el, tag !== 'Bonus'))}</b> ${statName(el.getAttribute('stat'))}`;
+}
+
+// ---------- conditions and effects as sentences ----------
+
+const COND = {
+  gold_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> gold`,
+  men_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> healthy men`,
+  prestige_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> Prestige`,
+  provisions_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> provisions`,
+  in_settlement: (e) => `Is inside a settlement${e.getAttribute('kind') ? ` (${esc(e.getAttribute('kind'))})` : ''}`,
+  terrain_is: (e) => `Terrain is <b>${esc(e.getAttribute('value'))}</b>`,
+  has_flag: (e) => `Story flag <code>${esc(e.getAttribute('flag'))}</code> is set`,
+  culture_is: (e) => `Culture is <b>${esc(e.getAttribute('value'))}</b>`,
+  is_adventurer: () => 'Leads an adventurer company',
+  skill_at_least: (e) => `<b>${esc(e.getAttribute('skill'))}</b> is at least <b>${esc(e.getAttribute('value'))}</b>`,
+  trait_at_least: (e) => `<b>${esc(humanise(e.getAttribute('trait')))}</b> is at least <b>${esc(e.getAttribute('value'))}</b>`,
+  trait_at_most: (e) => `<b>${esc(humanise(e.getAttribute('trait')))}</b> is at most <b>${esc(e.getAttribute('value'))}</b>`,
+  relation_at_least: (e) => `Relation is at least <b>${esc(e.getAttribute('value'))}</b>`,
+  has_artifact: (e) => `Holds ${idLink(e.getAttribute('artifact'))}${e.getAttribute('equipped') === 'true' ? ' (equipped)' : ''}`,
+  artifacts_at_least: (e) => `Holds at least <b>${esc(e.getAttribute('value'))}</b> artifacts`,
+  chain_active: (e) => `Story ${idLink(e.getAttribute('chain'))} is running`,
+  chain_ended: (e) => `Story ${idLink(e.getAttribute('chain'))} has ended${e.getAttribute('result') ? ` with <b>${esc(e.getAttribute('result'))}</b>` : ''}`,
+  band_unlocked: (e) => `Band ${idLink(e.getAttribute('band'))} is unlocked`,
+  clan_tier_at_least: (e) => `Clan tier is at least <b>${esc(e.getAttribute('value'))}</b>`,
+  rare_window: (e) => `Only ${esc(e.getAttribute('days'))} day(s) in every ${esc(e.getAttribute('every'))}`,
+};
+
+const EFF = {
+  add_gold: (e) => (num(e.getAttribute('value')) >= 0 ? `Gain <b class="pos">${esc(e.getAttribute('value'))}</b> gold` : `Pay <b class="neg">${-num(e.getAttribute('value'))}</b> gold`),
+  add_prestige: (e) => `<b class="${num(e.getAttribute('value')) < 0 ? 'neg' : 'pos'}">${signed(num(e.getAttribute('value')))}</b> Prestige`,
+  add_renown: (e) => `<b class="${num(e.getAttribute('value')) < 0 ? 'neg' : 'pos'}">${signed(num(e.getAttribute('value')))}</b> renown`,
+  add_provisions: (e) => `<b>${signed(num(e.getAttribute('value')))}</b> provisions`,
+  add_modifier: (e) => `<b class="${String(e.getAttribute('value')).startsWith('-') ? 'neg' : 'pos'}">${esc(bonusValue(e, false))}</b> ${statName(e.getAttribute('stat'))}${e.getAttribute('days') ? ` for ${esc(e.getAttribute('days'))} days` : ''}${e.getAttribute('source') ? ` <span class="muted">“${esc(plain(e.getAttribute('source')))}”</span>` : ''}`,
+  give_artifact: (e) => `Gain the artifact ${idLink(e.getAttribute('artifact'))}`,
+  start_event: (e) => `Show the event ${idLink(e.getAttribute('event'))}${e.getAttribute('days') ? ` after ${esc(e.getAttribute('days'))} day(s)` : ''}`,
+  start_chain: (e) => `Start the story ${idLink(e.getAttribute('chain'))}`,
+  set_flag: (e) => `Set story flag <code>${esc(e.getAttribute('flag'))}</code>${e.getAttribute('days') ? ` for ${esc(e.getAttribute('days'))} days` : ''}`,
+  clear_flag: (e) => `Clear story flag <code>${esc(e.getAttribute('flag'))}</code>`,
+  add_trait_xp: (e) => `<b>${signed(num(e.getAttribute('value')))}</b> ${esc(humanise(e.getAttribute('trait')))} trait XP`,
+  add_skill_xp: (e) => `<b>+${esc(e.getAttribute('value'))}</b> ${esc(e.getAttribute('skill'))} XP`,
+  change_relation: (e) => `Relation <b>${signed(num(e.getAttribute('value')))}</b>`,
+  wound_troops: (e) => `Wound <b>${Math.round(num(e.getAttribute('share')) * 100)}%</b> of the troops`,
+  spawn_party: (e) => `Spawn the party ${idLink(e.getAttribute('spawn'))}${e.getAttribute('tier') ? ` (tier ${esc(e.getAttribute('tier'))})` : ''}`,
+  unlock_band: (e) => `Unlock the band ${idLink(e.getAttribute('band'))}`,
+  add_favour: (e) => `They owe a ${esc(e.getAttribute('strength') || 'minor')} favour`,
+};
+
+function genericScript(el) {
+  const skip = new Set(['type']);
+  const attrs = [...el.attributes].filter((a) => !skip.has(a.name)).map((a) => `<span class="chip">${esc(a.name)}: ${a.value.includes(':') && S.byId.has(a.value) ? idLink(a.value) : esc(plain(a.value))}</span>`).join(' ');
+  return `<b>${esc(humanise(el.getAttribute('type') || el.nodeName))}</b> ${attrs}`;
+}
+
+export function scriptLine(el) {
+  const type = el.getAttribute('type');
+  const table = el.nodeName === 'Condition' ? COND : EFF;
+  try {
+    return (table[type] ? table[type](el) : genericScript(el)) + (table[type] ? scopeTxt(el) : '');
+  } catch {
+    return genericScript(el);
+  }
+}
+
+/** A ShowIf, ValidIf or Effects list as nested bullet points. */
+export function scriptList(listEl) {
+  if (!listEl) return '';
+  const items = [...listEl.children].map((c) => {
+    if (c.nodeName === 'All' || c.nodeName === 'Any' || c.nodeName === 'Not') {
+      const word = { All: 'All of', Any: 'Any of', Not: 'None of' }[c.nodeName];
+      return `<li><b>${word}:</b>${scriptList(c)}</li>`;
+    }
+    if (c.nodeName === 'Condition' || c.nodeName === 'Effect') return `<li>${scriptLine(c)}</li>`;
+    return `<li>${genericLine(c)}</li>`;
+  });
+  return items.length ? `<ul class="script">${items.join('')}</ul>` : '';
+}
+
+function genericLine(el) {
+  if (['Modifier', 'Bonus', 'Roll'].includes(el.nodeName) && el.hasAttribute('stat')) return modifierLine(el);
+  const attrs = [...el.attributes].map((a) => `<span class="chip">${esc(a.name)}: ${S.byId.has(a.value) ? idLink(a.value) : esc(plain(a.value))}</span>`).join(' ');
+  return `<b>${esc(el.nodeName)}</b> ${attrs}`;
+}
+
+// ---------- generic tree ----------
+
+const LONG = new Set(['text', 'description', 'story', 'journalText', 'tooltip', 'resultText', 'failText']);
+
+export function genericView(el, depth = 0) {
+  const attrs = [...el.attributes];
+  const rows = attrs.map((a) => {
+    let v;
+    if (S.byId.has(a.value) && !(a.name === 'id' && depth === 0)) v = idLink(a.value);
+    else if (/^(town|castle|village):/.test(a.value) && settlementName(a.value)) v = `${esc(settlementName(a.value))} <code>${esc(a.value)}</code>`;
+    else if (a.name === 'art') v = `<code>${esc(a.value)}</code>`;
+    else v = LONG.has(a.name) ? richText(a.value) : esc(plain(a.value));
+    return `<tr><th>${esc(a.name)}</th><td>${v}</td></tr>`;
+  }).join('');
+  const children = [...el.children];
+  const lists = new Set(['ShowIf', 'ValidIf', 'Effects', 'OnFailure', 'OnStart', 'OnExpose', 'Requirements']);
+  const kids = children.map((c) => {
+    if (lists.has(c.nodeName) || (c.children.length && [...c.children].every((x) => ['Condition', 'Effect', 'All', 'Any', 'Not'].includes(x.nodeName)) && !c.attributes.length)) {
+      return `<div class="gsec"><div class="gsec-h">${esc(sectionName(c.nodeName))}</div>${scriptList(c)}</div>`;
+    }
+    if (!c.children.length && (c.nodeName === 'Condition' || c.nodeName === 'Effect')) return `<div class="gline">${scriptLine(c)}</div>`;
+    if (!c.children.length && ['Modifier', 'Bonus', 'Roll'].includes(c.nodeName)) return `<div class="gline">${modifierLine(c)}</div>`;
+    return `<details class="gnode" ${depth < 1 ? 'open' : ''}><summary><b>${esc(c.nodeName)}</b> ${esc(nodeTitle(c))}</summary>${genericView(c, depth + 1)}</details>`;
+  }).join('');
+  return `${rows ? `<table class="attrs">${rows}</table>` : ''}${kids}`;
+}
+
+export function sectionName(tag) {
+  return {
+    ShowIf: 'Shown only if', ValidIf: 'Available only if', Effects: 'Effects', OnFailure: 'If the check fails', OnStart: 'When it starts',
+    OnExpose: 'When exposed', OnSuccess: 'On success', OnExpire: 'When time runs out', OnFail: 'On failure',
+  }[tag] || tag;
+}
+
+export function nodeTitle(el) {
+  for (const a of ['id', 'name', 'title', 'text', 'type', 'stat']) if (el.getAttribute(a)) return plain(el.getAttribute(a)).slice(0, 60);
+  return '';
+}
+
+// ---------- kind-specific views ----------
+
+const RARITY = { common: 'Common', masterwork: 'Masterwork', famed: 'Famed', illustrious: 'Illustrious' };
+
+function artImg(path, cls = 'art') {
+  if (!path) return `<div class="${cls} noart"></div>`;
+  return `<div class="${cls}"><img src="${artUrl(path)}" alt="" onerror="this.parentNode.classList.add('noart');this.remove()"></div>`;
+}
+
+function chips(el, names) {
+  return names.filter((n) => el.getAttribute(n)).map((n) => `<span class="chip"><span class="k">${esc(humanise(n))}</span> ${S.byId.has(el.getAttribute(n)) ? idLink(el.getAttribute(n)) : esc(plain(el.getAttribute(n)))}</span>`).join(' ');
+}
+
+function artifactView(entry) {
+  const el = entry.el;
+  const easy = entry.file.root === 'EasyArtifacts';
+  const type = el.getAttribute('type') ? lookup(el.getAttribute('type')) : null;
+  const art = el.getAttribute('art') || type?.el.getAttribute('art') || (easy ? slotArt(el.getAttribute('slot')) : '');
+  const rarity = el.getAttribute('rarity') || (easy ? 'famed' : '');
+  const bonuses = [...el.children].filter((c) => ['Bonus', 'Modifier'].includes(c.nodeName));
+  const generated = !easy && !el.getAttribute('name');
+  return `
+  <div class="artifact-card rarity-${esc(rarity)}">
+    ${artImg(art, 'art square')}
+    <div>
+      <div class="rarity">${esc(RARITY[rarity] || rarity)} ${esc(el.getAttribute('slot') || (type ? plain(type.el.getAttribute('name')) : ''))}${easy ? ' <span class="chip">easy format</span>' : ''}</div>
+      <h2>${esc(generated ? `Generated ${RARITY[rarity] || ''} ${type ? plain(type.el.getAttribute('name')) : 'artifact'}` : plain(el.getAttribute('name')))}</h2>
+      ${el.getAttribute('description') ? `<p>${richText(el.getAttribute('description'))}</p>` : ''}
+      ${bonuses.length ? `<ul class="bonuses">${bonuses.map((b) => `<li>${modifierLine(b)}</li>`).join('')}</ul>` : generated ? `<p class="muted">Each one given out is new, with a generated name and rolled bonuses from its type.</p>` : ''}
+      ${el.getAttribute('story') ? `<div class="story"><div class="gsec-h">Its story</div>${richText(el.getAttribute('story'))}</div>` : ''}
+      <div class="chips">${chips(el, ['type', 'culture', 'item', 'setting'])}</div>
+    </div>
+  </div>`;
+}
+
+const SLOT_ART = { helmet: 'helm', helm: 'helm', armour: 'armour', armor: 'armour', weapon: 'blade', regalia: 'circlet', trinket: 'charm', banner: 'standard', war_table: 'war_table', reliquary: 'reliquary', trophy_rack: 'trophy_rack' };
+const slotArt = (slot) => (SLOT_ART[slot] ? `LOA/LoaArt/artifact/${SLOT_ART[slot]}` : '');
+
+function artifactTypeView(entry) {
+  const el = entry.el;
+  const rolls = [...el.querySelectorAll(':scope > Roll')];
+  return `
+  <div class="artifact-card">
+    ${artImg(el.getAttribute('art'), 'art square')}
+    <div>
+      <div class="rarity">Artifact type · slot ${esc(el.getAttribute('slot'))}</div>
+      <h2>${esc(plain(el.getAttribute('name')))}</h2>
+      <p class="muted">Generated artifacts of this type roll from these bonuses (common one, masterwork two, famed three, illustrious four):</p>
+      <ul class="bonuses">${rolls.map((r) => `<li>${modifierLine(r)}</li>`).join('')}</ul>
+    </div>
+  </div>${genericView(el)}`;
+}
+
+/** Looks like the in-game event window. */
+export function eventWindow(el, opts = {}) {
+  const options = [...el.querySelectorAll(':scope > Option')];
+  return `
+  <div class="event-window">
+    ${artImg(el.getAttribute('art'), 'ev-art')}
+    <div class="ev-body">
+      <h2>${esc(plain(el.getAttribute('title')) || '(no title)')}</h2>
+      <p>${richText(el.getAttribute('text') || '')}</p>
+      <div class="ev-options">
+        ${options.map((o) => {
+          const check = o.querySelector(':scope > Check');
+          return `<div class="ev-option" title="${esc(plain(o.getAttribute('tooltip') || ''))}">
+            <span>${richText(o.getAttribute('text') || o.getAttribute('id'))}</span>
+            ${check ? `<span class="odds">${esc(check.getAttribute('skill'))} ${esc(check.getAttribute('difficulty'))}</span>` : ''}
+          </div>`;
+        }).join('') || '<p class="muted">No options yet.</p>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function optionDetails(o) {
+  const check = o.querySelector(':scope > Check');
+  const part = (tag) => (o.querySelector(`:scope > ${tag}`) ? `<div class="gsec"><div class="gsec-h">${sectionName(tag)}</div>${scriptList(o.querySelector(`:scope > ${tag}`))}</div>` : '');
+  return `
+  <div class="option-card">
+    <div class="option-h"><code>${esc(o.getAttribute('id'))}</code> ${richText(o.getAttribute('text') || '')}</div>
+    ${o.getAttribute('tooltip') ? `<div class="muted">Tooltip: ${richText(o.getAttribute('tooltip'))}</div>` : ''}
+    ${o.getAttribute('trait') ? `<div>Traits: <b>${esc(o.getAttribute('trait'))}</b>${o.getAttribute('traitXp') ? ` (${esc(o.getAttribute('traitXp'))} XP)` : ''}</div>` : ''}
+    ${check ? `<div>Skill check: <b>${esc(check.getAttribute('skill'))}</b> against ${esc(check.getAttribute('difficulty'))}${check.getAttribute('subject') ? ` (rolled by ${esc(check.getAttribute('subject').toUpperCase())})` : ''}</div>` : ''}
+    ${part('ShowIf')}${part('ValidIf')}${part('Effects')}${part('OnFailure')}
+    ${o.getAttribute('resultText') ? `<div class="result"><b>${check ? 'On success' : 'Then'}:</b> ${richText(o.getAttribute('resultText'))}</div>` : ''}
+    ${o.getAttribute('failText') ? `<div class="result fail"><b>On failure:</b> ${richText(o.getAttribute('failText'))}</div>` : ''}
+  </div>`;
+}
+
+function eventView(entry) {
+  const el = entry.el;
+  const trig = el.getAttribute('trigger') || 'daily';
+  const scopes = [...el.querySelectorAll(':scope > Scope')];
+  const showIf = el.querySelector(':scope > ShowIf');
+  return `
+  ${eventWindow(el)}
+  <div class="facts">
+    <span class="chip big ${trig === 'followup' ? 'scene' : ''}">${trig === 'followup' ? '🎬 Scene (only shown by a story, decision or effect)' : `🎲 Random: ${esc(humanise(trig))}`}</span>
+    ${chips(el, ['category', 'weight', 'cooldownDays', 'actor', 'setting'])}
+  </div>
+  ${scopes.length ? `<div class="gsec"><div class="gsec-h">Characters</div><ul class="script">${scopes.map((s) => `<li><span class="var">{${esc(s.getAttribute('name').toUpperCase())}}</span> is ${esc(humanise(s.getAttribute('pick')))}${s.getAttribute('optional') === 'true' ? ' (optional)' : ''}${s.children.length ? scriptList(s) : ''}</li>`).join('')}</ul></div>` : ''}
+  ${showIf ? `<div class="gsec"><div class="gsec-h">Fires only if</div>${scriptList(showIf)}</div>` : ''}
+  <div class="gsec-h">Options</div>
+  ${[...el.querySelectorAll(':scope > Option')].map(optionDetails).join('')}`;
+}
+
+function decisionView(entry) {
+  const el = entry.el;
+  const part = (tag, label) => (el.querySelector(`:scope > ${tag}`) ? `<div class="gsec"><div class="gsec-h">${label}</div>${scriptList(el.querySelector(`:scope > ${tag}`))}</div>` : '');
+  return `
+  <div class="artifact-card">
+    ${artImg(el.getAttribute('art'), 'art square')}
+    <div>
+      <div class="rarity">Decision${el.getAttribute('category') ? ' · ' + esc(plain(el.getAttribute('category'))) : ''}</div>
+      <h2>${esc(plain(el.getAttribute('title')))}</h2>
+      <p>${richText(el.getAttribute('text') || '')}</p>
+      <div class="chips">${chips(el, ['cooldownDays', 'aiWeight', 'setting'])}</div>
+    </div>
+  </div>
+  ${part('ShowIf', 'Listed only if')}${part('ValidIf', 'Can be taken only if')}${part('Effects', 'Effects')}`;
+}
+
+function upgradeView(entry) {
+  const el = entry.el;
+  const tiers = [...el.querySelectorAll(':scope > Tier')];
+  const atts = [...el.querySelectorAll(':scope > Attachment')];
+  return `
+  <div class="artifact-card">
+    ${artImg(el.getAttribute('art'), 'art square')}
+    <div>
+      <div class="rarity">Camp building${el.getAttribute('order') ? ' · order ' + esc(el.getAttribute('order')) : ''}</div>
+      <h2>${esc(plain(el.getAttribute('name')))}</h2>
+      <p>${richText(el.getAttribute('description') || '')}</p>
+    </div>
+  </div>
+  <table class="tiers"><tr><th>Tier</th><th>Gold</th><th>Days</th><th>Whole bonus at this tier</th></tr>
+  ${tiers.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.getAttribute('gold'))}</td><td>${esc(t.getAttribute('days'))}</td><td>${[...t.children].map(modifierLine).join('<br>')}</td></tr>`).join('')}
+  </table>
+  ${atts.length ? `<div class="gsec-h">Attachments</div><div class="att-grid">${atts.map((a) => `
+    <div class="att">
+      ${artImg(a.getAttribute('art'), 'art small')}
+      <div><b>${esc(plain(a.getAttribute('name')))}</b> <span class="muted">${esc(a.getAttribute('gold') || '')} gold · ${esc(a.getAttribute('days') || '')} days</span>
+      <div class="muted">${richText(a.getAttribute('description') || '')}</div>
+      ${[...a.children].map((m) => `<div>${modifierLine(m)}</div>`).join('')}
+      <div class="chips">${chips(a, ['purpose', 'officer'])}</div></div>
+    </div>`).join('')}</div>` : ''}`;
+}
+
+// ---------- stories ----------
+
+/** Where each stage goes: [{ from, to, kind, label }]. */
+export function chainEdges(chain) {
+  const edges = [];
+  for (const st of chain.querySelectorAll(':scope > Stage')) {
+    const from = st.getAttribute('id');
+    for (const c of st.children) {
+      const to = c.getAttribute('next');
+      if (!to) continue;
+      if (c.nodeName === 'OnSuccess') edges.push({ from, to, kind: 'success', label: '' });
+      else if (c.nodeName === 'OnExpire') edges.push({ from, to, kind: 'expire', label: 'time out' });
+      else if (c.nodeName === 'OnFail') edges.push({ from, to, kind: 'fail', label: 'failed' });
+      else if (c.nodeName === 'Branch') edges.push({ from, to, kind: 'branch', label: c.getAttribute('option') + (c.getAttribute('result') ? ` (${c.getAttribute('result')})` : '') });
+    }
+  }
+  return edges;
+}
+
+export const OBJECTIVE = {
+  travel_to: { label: 'Go to a place', icon: '🧭' },
+  talk_to: { label: 'Talk to someone', icon: '💬' },
+  defeat_party: { label: 'Defeat a party', icon: '⚔️' },
+  event: { label: 'A scene plays', icon: '🎬' },
+  condition: { label: 'Until something is true', icon: '✔️' },
+  wait: { label: 'Wait some days', icon: '⏳' },
+};
+
+export function objectiveSummary(obj) {
+  if (!obj) return '🏁 Ending';
+  const t = obj.getAttribute('type');
+  const o = OBJECTIVE[t] || { label: t, icon: '•' };
+  let what = '';
+  if (t === 'travel_to') what = settlementName(obj.getAttribute('settlement')) || obj.getAttribute('settlement') || '';
+  else if (t === 'talk_to') what = (obj.getAttribute('scope') || '').toUpperCase();
+  else if (t === 'defeat_party') what = lookup(obj.getAttribute('spawn'))?.label || obj.getAttribute('spawn') || '';
+  else if (t === 'event') what = lookup(obj.getAttribute('event'))?.label || obj.getAttribute('event') || '';
+  else if (t === 'wait') what = (obj.getAttribute('days') || '?') + ' days';
+  return `${o.icon} ${what || o.label}`;
+}
+
+/** A left-to-right map of a story's stages. Returns SVG markup. */
+export function chainGraph(chain, selected) {
+  const stages = [...chain.querySelectorAll(':scope > Stage')];
+  if (!stages.length) return '<p class="muted">No stages yet.</p>';
+  const ids = stages.map((s) => s.getAttribute('id'));
+  const edges = chainEdges(chain);
+  // depth: main paths first (success and branches), then time-outs and failures
+  const depth = new Map([[ids[0], 0]]);
+  for (const pass of [['success', 'branch'], ['success', 'branch', 'expire', 'fail']]) {
+    let changed = true;
+    let guard = 0;
+    while (changed && guard++ < 50) {
+      changed = false;
+      for (const e of edges) {
+        if (!pass.includes(e.kind) || !depth.has(e.from) || !ids.includes(e.to)) continue;
+        const d = depth.get(e.from) + 1;
+        if (!depth.has(e.to) || (pass.length === 2 && depth.get(e.to) < d && d < ids.length)) { if (depth.get(e.to) !== d) { depth.set(e.to, d); changed = true; } }
+      }
+    }
+  }
+  let maxD = Math.max(...depth.values());
+  for (const id of ids) if (!depth.has(id)) depth.set(id, ++maxD); // unreachable stages at the end
+  const cols = new Map();
+  for (const id of ids) { const d = depth.get(id); if (!cols.has(d)) cols.set(d, []); cols.get(d).push(id); }
+  const W = 190, H = 62, GX = 70, GY = 26, PAD = 20;
+  const pos = new Map();
+  for (const [d, list] of cols) list.forEach((id, i) => pos.set(id, { x: PAD + d * (W + GX), y: PAD + i * (H + GY) }));
+  const width = PAD * 2 + (Math.max(...cols.keys()) + 1) * (W + GX) - GX;
+  const height = PAD * 2 + Math.max(...[...cols.values()].map((l) => l.length)) * (H + GY) - GY + 30;
+  const color = { success: '#4caf7a', branch: '#5b9bd5', expire: '#9a9a9a', fail: '#d0605e' };
+  const paths = edges.filter((e) => pos.has(e.to) && pos.has(e.from)).map((e, i) => {
+    const a = pos.get(e.from), b = pos.get(e.to);
+    let d, lx, ly;
+    if (b.x > a.x) {
+      const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2;
+      d = `M${x1},${y1} C${x1 + GX / 2},${y1} ${x2 - GX / 2},${y2} ${x2},${y2}`;
+      lx = (x1 + x2) / 2; ly = (y1 + y2) / 2 - 4;
+    } else {
+      // backwards or same column: loop under the boxes
+      const x1 = a.x + W / 2, y1 = a.y + H, x2 = b.x + W / 2, y2 = b.y + H;
+      const low = Math.max(y1, y2) + 24 + (i % 3) * 6;
+      d = `M${x1},${y1} C${x1},${low} ${x2},${low} ${x2},${y2}`;
+      lx = (x1 + x2) / 2; ly = low - 4;
+    }
+    const dash = e.kind === 'expire' || e.kind === 'fail' ? 'stroke-dasharray="5 4"' : '';
+    return `<path d="${d}" fill="none" stroke="${color[e.kind]}" stroke-width="2" ${dash} marker-end="url(#arr-${e.kind})"/>` +
+      (e.label ? `<text x="${lx}" y="${ly}" class="elabel" fill="${color[e.kind]}">${esc(e.label)}</text>` : '');
+  }).join('');
+  const boxes = stages.map((st, i) => {
+    const id = st.getAttribute('id');
+    const p = pos.get(id);
+    const obj = st.querySelector(':scope > Objective');
+    const ending = !obj;
+    const cls = ['stage-box', ending ? 'ending' : '', i === 0 ? 'first' : '', id === selected ? 'selected' : ''].join(' ');
+    return `<g class="${cls}" data-stage="${esc(id)}" transform="translate(${p.x},${p.y})">
+      <rect width="${W}" height="${H}" rx="8"/>
+      <text x="10" y="20" class="sid">${i === 0 ? '▶ ' : ''}${esc(id)}${st.getAttribute('days') ? `  ·  ${esc(st.getAttribute('days'))}d` : ''}</text>
+      <text x="10" y="42" class="sobj">${esc(truncate(objectiveSummary(obj), 26))}</text>
+    </g>`;
+  }).join('');
+  const markers = Object.entries(color).map(([k, c]) => `<marker id="arr-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('');
+  return `<svg class="chain-graph" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${markers}</defs>${paths}${boxes}</svg>
+  <div class="legend"><span style="color:${color.success}">━ done</span> <span style="color:${color.branch}">━ player's choice</span> <span style="color:${color.expire}">╍ time runs out</span> <span style="color:${color.fail}">╍ failed</span> <span>▶ first stage</span> <span class="end-key">▭ ending</span></div>`;
+}
+
+const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+function chainView(entry) {
+  const el = entry.el;
+  const entries = [...el.querySelectorAll(':scope > Entry')];
+  const scopes = [...el.querySelectorAll(':scope > SaveScope')];
+  const starters = (S.usedBy.get(entry.id) || []).filter((u) => u.entry.id !== entry.id);
+  const stages = [...el.querySelectorAll(':scope > Stage')];
+  return `
+  <div class="story-head">
+    <div class="rarity">Story${el.getAttribute('repeatable') === 'true' ? ' · repeatable' : ''}</div>
+    <h2>${esc(plain(el.getAttribute('journalTitle')) || entry.id)}</h2>
+    <p>${richText(el.getAttribute('journalText') || '')}</p>
+  </div>
+  <div class="gsec"><div class="gsec-h">How it starts</div><ul class="script">
+    ${entries.map((e) => `<li>${e.getAttribute('type') === 'decision' ? `Taking the decision ${idLink(e.getAttribute('decision'))}` : e.getAttribute('type') === 'event_option' ? `Choosing <b>${esc(e.getAttribute('option'))}</b> in ${idLink(e.getAttribute('event'))}` : genericLine(e)}</li>`).join('')}
+    ${starters.map((u) => `<li>${esc(kindInfo(u.entry.kind).one)} ${idLink(u.entry.id)} (${esc(u.el.nodeName)} ${esc(u.attr)})</li>`).join('')}
+    ${!entries.length && !starters.length ? '<li class="muted">Nothing starts it yet. Use the console: <code>loa.start_chain ' + esc(entry.id) + '</code></li>' : ''}
+  </ul></div>
+  ${scopes.length ? `<div class="gsec"><div class="gsec-h">Characters kept for the whole story</div><ul class="script">${scopes.map((s) => `<li><span class="var">{${esc(s.getAttribute('name').toUpperCase())}}</span> is ${esc(humanise(s.getAttribute('pick') || ''))}${scriptList(s)}</li>`).join('')}</ul></div>` : ''}
+  <div class="gsec-h">Story map</div>
+  <div class="graph-wrap">${chainGraph(el)}</div>
+  <div class="gsec-h">Stages</div>
+  ${stages.map((st) => stageCard(st)).join('')}`;
+}
+
+export function stageCard(st) {
+  const obj = st.querySelector(':scope > Objective');
+  const start = st.querySelector(':scope > OnStart');
+  const exits = [...st.children].filter((c) => c.getAttribute('next'));
+  return `
+  <div class="stage-card ${obj ? '' : 'ending'}" data-stage="${esc(st.getAttribute('id'))}">
+    <div class="option-h"><code>${esc(st.getAttribute('id'))}</code> ${obj ? esc(objectiveSummary(obj)) : '🏁 Ending'} ${st.getAttribute('days') ? `<span class="chip">${esc(st.getAttribute('days'))} days</span>` : ''}</div>
+    <p>${richText(st.getAttribute('text') || '')}</p>
+    ${obj ? `<div>Objective: <b>${esc(OBJECTIVE[obj.getAttribute('type')]?.label || obj.getAttribute('type'))}</b> ${obj.getAttribute('text') ? `“${esc(plain(obj.getAttribute('text')))}”` : ''} ${chips(obj, ['settlement', 'scope', 'spawn', 'tier', 'event', 'days'])}</div>` : ''}
+    ${start ? `<div class="gsec"><div class="gsec-h">${obj ? 'When it starts' : 'Rewards and results'}</div>${scriptList(start)}</div>` : ''}
+    ${exits.length ? `<div class="exits">${exits.map((x) => `<span class="chip exit-${x.nodeName}">${x.nodeName === 'Branch' ? `choice <b>${esc(x.getAttribute('option'))}</b>` : esc(sectionName(x.nodeName))} → <b>${esc(x.getAttribute('next'))}</b></span>`).join(' ')}</div>` : ''}
+  </div>`;
+}
+
+function spawnView(entry) {
+  const el = entry.el;
+  return `
+  <div class="story-head">
+    <div class="rarity">Map party · ${esc(el.getAttribute('behaviour') || '')}</div>
+    <h2>${esc(plain(el.getAttribute('name')) || entry.id)}</h2>
+    <div class="chips">${chips(el, ['clan', 'template', 'strength', 'min', 'max', 'distance', 'lifetime', 'tracked', 'artifact', 'artifact_chance'])}</div>
+  </div>${genericView(el)}`;
+}
+
+export function overview(entry) {
+  const list = entry.list;
+  let body;
+  if (list === 'Artifacts/Artifact') body = artifactView(entry);
+  else if (list === 'Artifacts/ArtifactType') body = artifactTypeView(entry);
+  else if (list === 'Events/Event') body = eventView(entry);
+  else if (list === 'Decisions/Decision') body = decisionView(entry);
+  else if (list === 'Camp/Upgrade') body = upgradeView(entry);
+  else if (list === 'Chains/Chain') body = chainView(entry);
+  else if (list === 'Spawns/Spawn') body = spawnView(entry);
+  else body = `<div class="story-head"><div class="rarity">${esc(kindInfo(entry.kind).label)}</div><h2>${esc(entry.label)}</h2>${entry.el.getAttribute('description') ? `<p>${richText(entry.el.getAttribute('description'))}</p>` : ''}</div>${genericView(entry.el)}`;
+  return body + linksSection(entry);
+}
+
+function linksSection(entry) {
+  const uses = usesOf(entry);
+  const used = (S.usedBy.get(entry.id) || []).filter((u) => u.entry !== entry);
+  if (!uses.length && !used.length) return '';
+  const dedupe = (arr) => [...new Map(arr.map((u) => [u.entry.id + u.entry.source.key, u])).values()];
+  return `<div class="links">
+    ${used.length ? `<div><div class="gsec-h">Used by</div><ul class="script">${dedupe(used).map((u) => `<li>${esc(kindInfo(u.entry.kind).one)}: ${idLink(u.entry.id)} <span class="muted">${u.entry.source.readonly ? '' : '(' + esc(u.entry.source.label) + ')'}</span></li>`).join('')}</ul></div>` : ''}
+    ${uses.length ? `<div><div class="gsec-h">Uses</div><ul class="script">${uses.map((u) => `<li>${esc(kindInfo(lookup(u.id).kind).one)}: ${idLink(u.id)}</li>`).join('')}</ul></div>` : ''}
+  </div>`;
+}

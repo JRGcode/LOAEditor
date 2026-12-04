@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Band templates: one troop type and a full size. Heroes of the band's culture recruit them from the camp
+  (recruitable="true", the default), rewards hand them out, and the unlock_band effect opens any band to the
+  player. A band can't be merged: replace it whole, or remove it with mode="remove".
+  Troop ids are checked against the game once every pack has loaded; a band with a missing troop is
+  logged and skipped.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="BandMode">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="replace">
+        <xs:annotation><xs:documentation>Add the band, or replace an earlier one with the same id. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="remove">
+        <xs:annotation><xs:documentation>Remove an earlier band. Needs only the id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BandSize">
+    <xs:restriction base="xs:int">
+      <xs:minInclusive value="1" />
+      <xs:maxInclusive value="50" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="NonEmptyString">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="Bands">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Band" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="BandMode" />
+            <xs:attribute name="troop" type="NonEmptyString">
+              <xs:annotation><xs:documentation>The game's troop id, e.g. "troop:imperial_legionary". Required unless mode="remove".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="size" type="BandSize">
+              <xs:annotation><xs:documentation>Men in the band when full, 1 to 50. Required unless mode="remove".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="recruitable" type="xs:boolean">
+              <xs:annotation><xs:documentation>true (the default) if heroes of its cultures can recruit it from the camp (tiers 2 to 5 only); false for bands only rewards give or unlock_band opens.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="cultures" type="xs:string">
+              <xs:annotation><xs:documentation>Culture ids whose heroes can recruit it, separated by spaces or commas ("culture:empire vlandia"), or "any". Leave out for the troop's own culture.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="name" type="xs:string">
+              <xs:annotation><xs:documentation>Display name with a text id, e.g. "{=mypack_band_legionaries}Legionaries". Leave out to use the troop's name.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="setting" type="xs:string">
+              <xs:annotation><xs:documentation>The setting the band belongs to, e.g. "calradia", so overhauls can switch it off.</xs:documentation></xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

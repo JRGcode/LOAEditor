@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NPC adventurers (C25): the goals companies follow, the jobs each goal does, and named adventurers who appear before
+  generated ones. Companies never take the player's contracts: a "contracts" goal rides off to its own jobs; a
+  "wander" goal rides from town to town and now and then takes a job. What a company is doing shows in its leader's
+  encyclopedia entry. Named adventurers start with their bands; generated ones get a goal by weight.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="AdventurerBehaviour">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="contracts"><xs:annotation><xs:documentation>Works its goal's jobs and buys bands with its pay. (The name is from C25; it never takes the player's contracts.)</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="wander"><xs:annotation><xs:documentation>Rides from town to town and rests, and now and then takes one of its goal's jobs.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="AdventurerGoal">
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="name" type="xs:string" use="required" />
+    <xs:attribute name="description" type="xs:string">
+      <xs:annotation><xs:documentation>What the leader says the company is after, in the meet line.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="behaviour" type="AdventurerBehaviour" use="required" />
+    <xs:attribute name="weight" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>How often a generated company takes this goal; 1 by default, up to 1000. 0 keeps it for named adventurers.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:simpleType name="AdventurerJobDistance">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="near"><xs:annotation><xs:documentation>One of the 6 towns nearest the company.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="far"><xs:annotation><xs:documentation>One of the 10 towns past those.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="AdventurerJob">
+    <xs:annotation><xs:documentation>Work a company does on its own: it rides to a town, works there, and is paid or loses men.</xs:documentation></xs:annotation>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="goal" type="ContentId" use="required">
+      <xs:annotation><xs:documentation>The goal whose companies do this job.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="name" type="xs:string" use="required">
+      <xs:annotation><xs:documentation>What the encyclopedia says it is doing; {TOWN} is the job's town.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="weight" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>How often it is picked among the goal's jobs; 1 by default, up to 1000.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="distance" type="AdventurerJobDistance">
+      <xs:annotation><xs:documentation>"near" by default.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="days" type="xs:positiveInteger">
+      <xs:annotation><xs:documentation>Days of work once there, plus up to 2; 4 by default, up to 30.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="gold" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Pay on success, rolled 75% to 125%; 400 by default.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="prestige" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Prestige on success (a tenth of it as clan renown); 20 by default.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="danger" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Enemy men it pits the company against; 0 (safe) by default, up to 500. Companies with fewer than danger / 1.2 men skip it.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="AdventurerBand">
+    <xs:attribute name="template" type="xs:string" use="required">
+      <xs:annotation><xs:documentation>A band id, e.g. "loa:imperial_legionaries".</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="count" type="xs:positiveInteger">
+      <xs:annotation><xs:documentation>How many of the band; 1 by default, up to 10.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="NamedAdventurer">
+    <xs:sequence>
+      <xs:element name="Band" type="AdventurerBand" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="name" type="xs:string" use="required">
+      <xs:annotation><xs:documentation>The leader's name.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="company" type="xs:string">
+      <xs:annotation><xs:documentation>The company's name; "&lt;leader&gt;'s Company" if missing.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="culture" type="xs:string" />
+    <xs:attribute name="goal" type="ContentId" use="required" />
+    <xs:attribute name="spawnNear" type="xs:string">
+      <xs:annotation><xs:documentation>A settlement id it appears at, e.g. "town:tyal"; near the player if missing.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="unique" type="xs:boolean">
+      <xs:annotation><xs:documentation>True by default: once gone, it never comes back.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="gold" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>The leader's starting gold; 1000 by default.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="setting" type="xs:string" />
+  </xs:complexType>
+
+  <xs:element name="Adventurers">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Goal" type="AdventurerGoal" />
+        <xs:element name="Adventurer" type="NamedAdventurer" />
+        <xs:element name="Job" type="AdventurerJob" />
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

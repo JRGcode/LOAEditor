@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Chains (C17): multi-stage stories. A chain starts from an event option, a decision, a start or a start_chain
+  effect, saves the heroes and places it needs as scopes, and moves through stages. Each stage has objectives;
+  when they are done it runs OnSuccess, when its days run out OnExpire, and a Branch can send an event's chosen
+  option to another stage. A stage with no objectives is an ending. The first stage is where the chain starts.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="ChainName">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ChainEntryType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="event_option"><xs:annotation><xs:documentation>Choosing an option of an event. Needs event and option.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="decision"><xs:annotation><xs:documentation>Taking a decision. Needs decision.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="start"><xs:annotation><xs:documentation>Starting a new game with an LOA start. Needs start.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ChainObjectiveType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="event"><xs:annotation><xs:documentation>Shows an event; its chosen option can branch. Needs event.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="talk_to"><xs:annotation><xs:documentation>Talk to a scoped hero; the conversation shows an event. Needs scope and event.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="travel_to"><xs:annotation><xs:documentation>Reach a settlement. Needs settlement (a saved scope or an id like town:tyal); event is optional.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="defeat_party"><xs:annotation><xs:documentation>Beat a party spawned near the player. Needs spawn; tier is optional.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="condition"><xs:annotation><xs:documentation>Done once the conditions inside hold, checked each hour.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="wait"><xs:annotation><xs:documentation>Done after some days. Needs days.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="ChainEntry">
+    <xs:attribute name="type" type="ChainEntryType" use="required" />
+    <xs:attribute name="event" type="ContentId" />
+    <xs:attribute name="option" type="ChainName" />
+    <xs:attribute name="decision" type="ContentId" />
+    <xs:attribute name="start" type="ContentId" />
+  </xs:complexType>
+
+  <xs:complexType name="ChainScope">
+    <xs:complexContent>
+      <xs:extension base="ConditionList">
+        <xs:attribute name="name" type="ChainName" use="required" />
+        <xs:attribute name="pick" type="xs:string">
+          <xs:annotation><xs:documentation>A hero pick, as for an event's Scope: companion, notable_here, lord_here, random_lord, random_notable.</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="settlement" type="xs:string">
+          <xs:annotation><xs:documentation>A fixed settlement instead of a hero, e.g. town:tyal.</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="optional" type="xs:boolean" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="ChainObjective">
+    <xs:complexContent>
+      <xs:extension base="ConditionList">
+        <xs:attribute name="type" type="ChainObjectiveType" use="required" />
+        <xs:attribute name="text" type="xs:string">
+          <xs:annotation><xs:documentation>The journal line for this objective.</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="event" type="ContentId" />
+        <xs:attribute name="scope" type="ChainName" />
+        <xs:attribute name="settlement" type="xs:string" />
+        <xs:attribute name="spawn" type="ContentId" />
+        <xs:attribute name="tier" type="xs:positiveInteger" />
+        <xs:attribute name="days" type="xs:decimal" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="ChainBranch">
+    <xs:complexContent>
+      <xs:extension base="EffectList">
+        <xs:attribute name="option" type="ChainName" use="required" />
+        <xs:attribute name="result">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="success" />
+              <xs:enumeration value="failure" />
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+        <xs:attribute name="next" type="ChainName" use="required" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="ChainExit">
+    <xs:complexContent>
+      <xs:extension base="EffectList">
+        <xs:attribute name="next" type="ChainName">
+          <xs:annotation><xs:documentation>The stage to go to. Left out, the chain ends.</xs:documentation></xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="ChainStage">
+    <xs:sequence>
+      <xs:element name="OnStart" type="EffectList" minOccurs="0" />
+      <xs:element name="Objective" type="ChainObjective" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="Branch" type="ChainBranch" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="OnSuccess" type="ChainExit" minOccurs="0" />
+      <xs:element name="OnExpire" type="ChainExit" minOccurs="0" />
+      <xs:element name="OnFail" type="ChainExit" minOccurs="0" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ChainName" use="required" />
+    <xs:attribute name="days" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Days before the stage expires. 0 or left out: it never does.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="text" type="xs:string">
+      <xs:annotation><xs:documentation>The journal text while on this stage, or the outcome for an ending.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="Chain">
+    <xs:sequence>
+      <xs:element name="Entry" type="ChainEntry" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="SaveScope" type="ChainScope" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="Stage" type="ChainStage" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="journalTitle" type="xs:string" />
+    <xs:attribute name="journalText" type="xs:string" />
+    <xs:attribute name="repeatable" type="xs:boolean" />
+    <xs:attribute name="setting" type="xs:string" />
+  </xs:complexType>
+
+  <xs:element name="Chains">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Chain" type="Chain" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

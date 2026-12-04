@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Starts (Phase 6): the choices on LOA's start screen. A featured start is a hand-made character with an intro
+  event and a story chain; a random start says what can be rolled; a custom start runs Bannerlord's own character
+  creation and then lets the player spend points on a camp purpose, bands and artifacts. Every start ends with the
+  player picking the town they begin in.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="StartType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="featured" />
+      <xs:enumeration value="random" />
+      <xs:enumeration value="custom" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StoryLevel">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="low" />
+      <xs:enumeration value="medium" />
+      <xs:enumeration value="high" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="GameId">
+    <xs:annotation><xs:documentation>The game's own id: letters, digits and underscores, e.g. sturgia or OneHanded.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_]+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StartTrait">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="mercy" />
+      <xs:enumeration value="valor" />
+      <xs:enumeration value="honor" />
+      <xs:enumeration value="generosity" />
+      <xs:enumeration value="calculating" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StartRarity">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none" />
+      <xs:enumeration value="common" />
+      <xs:enumeration value="masterwork" />
+      <xs:enumeration value="famed" />
+      <xs:enumeration value="illustrious" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="StartSkill">
+    <xs:attribute name="id" type="GameId" use="required" />
+    <xs:attribute name="value" use="required">
+      <xs:simpleType><xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="300" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="focus">
+      <xs:simpleType><xs:restriction base="xs:nonNegativeInteger"><xs:maxInclusive value="5" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="StartTraitLevel">
+    <xs:attribute name="id" type="StartTrait" use="required" />
+    <xs:attribute name="value">
+      <xs:simpleType><xs:restriction base="xs:integer"><xs:minInclusive value="-2" /><xs:maxInclusive value="2" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="StartHero">
+    <xs:annotation><xs:documentation>Who a featured start's player is. Anything left out keeps what character creation gave.</xs:documentation></xs:annotation>
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="Skill" type="StartSkill" />
+      <xs:element name="Trait" type="StartTraitLevel" />
+    </xs:choice>
+    <xs:attribute name="name" type="xs:string">
+      <xs:annotation><xs:documentation>The hero's first name, with a text id.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="female" type="xs:boolean" />
+    <xs:attribute name="age">
+      <xs:simpleType><xs:restriction base="xs:integer"><xs:minInclusive value="18" /><xs:maxInclusive value="80" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="face" type="xs:string">
+      <xs:annotation><xs:documentation>A body properties key from the game's face generator. Left out, a face is made from the culture.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="equipment" type="GameId">
+      <xs:annotation><xs:documentation>A troop id whose battle and civilian equipment the hero starts in.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="focusPoints" type="xs:nonNegativeInteger" />
+    <xs:attribute name="attributePoints" type="xs:nonNegativeInteger" />
+  </xs:complexType>
+
+  <xs:complexType name="StartGold">
+    <xs:attribute name="value" type="xs:nonNegativeInteger" use="required" />
+  </xs:complexType>
+
+  <xs:complexType name="StartBand">
+    <xs:attribute name="template" type="ContentId" use="required" />
+    <xs:attribute name="count" type="xs:positiveInteger" />
+  </xs:complexType>
+
+  <xs:complexType name="StartRef">
+    <xs:attribute name="id" type="ContentId" use="required" />
+  </xs:complexType>
+
+  <xs:complexType name="StartIntro">
+    <xs:attribute name="event" type="ContentId" use="required" />
+    <xs:attribute name="delayDays" type="xs:nonNegativeInteger" />
+  </xs:complexType>
+
+  <xs:complexType name="StartCulture">
+    <xs:attribute name="id" type="GameId" use="required" />
+    <xs:attribute name="equipment" type="GameId" />
+    <xs:attribute name="bands" type="xs:string">
+      <xs:annotation><xs:documentation>The bands a start of this culture can roll, separated by spaces.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="StartRoll">
+    <xs:attribute name="skills" type="xs:nonNegativeInteger" />
+    <xs:attribute name="skillMin" type="xs:nonNegativeInteger" />
+    <xs:attribute name="skillMax" type="xs:nonNegativeInteger" />
+    <xs:attribute name="focus" type="xs:nonNegativeInteger" />
+    <xs:attribute name="traits" type="xs:nonNegativeInteger" />
+    <xs:attribute name="artifactRarity" type="StartRarity" />
+    <xs:attribute name="skillPool" type="xs:string" />
+    <xs:attribute name="traitPool" type="xs:string" />
+  </xs:complexType>
+
+  <xs:complexType name="StartOffer">
+    <xs:annotation><xs:documentation>Something a custom start's points can buy. Give exactly one of purpose, band or artifact.</xs:documentation></xs:annotation>
+    <xs:attribute name="purpose" type="ContentId" />
+    <xs:attribute name="band" type="ContentId" />
+    <xs:attribute name="artifact" type="ContentId" />
+    <xs:attribute name="cost" type="xs:nonNegativeInteger" />
+    <xs:attribute name="count" type="xs:positiveInteger" />
+  </xs:complexType>
+
+  <xs:complexType name="StartPower">
+    <xs:annotation><xs:documentation>A custom start's power level: the points it gives. The first one listed is the default.</xs:documentation></xs:annotation>
+    <xs:attribute name="id" type="GameId" use="required" />
+    <xs:attribute name="points" type="xs:nonNegativeInteger" use="required" />
+    <xs:attribute name="name" type="xs:string" use="required" />
+  </xs:complexType>
+
+  <xs:complexType name="StartStatRates">
+    <xs:annotation><xs:documentation>What the hero's stats cost in a custom start's points, once the age's free points are spent.</xs:documentation></xs:annotation>
+    <xs:attribute name="focus" type="xs:nonNegativeInteger" />
+    <xs:attribute name="attribute" type="xs:nonNegativeInteger" />
+    <xs:attribute name="skillStep" type="xs:positiveInteger" />
+    <xs:attribute name="skillStepCost" type="xs:nonNegativeInteger" />
+  </xs:complexType>
+
+  <xs:complexType name="Start">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="Hero" type="StartHero" />
+      <xs:element name="Gold" type="StartGold" />
+      <xs:element name="Band" type="StartBand" />
+      <xs:element name="Artifact" type="StartRef" />
+      <xs:element name="Purpose" type="StartRef" />
+      <xs:element name="Intro" type="StartIntro" />
+      <xs:element name="Chain" type="StartRef" />
+      <xs:element name="Culture" type="StartCulture" />
+      <xs:element name="Roll" type="StartRoll" />
+      <xs:element name="Offer" type="StartOffer" />
+      <xs:element name="Power" type="StartPower" />
+      <xs:element name="StatRates" type="StartStatRates" />
+    </xs:choice>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="type" type="StartType" use="required" />
+    <xs:attribute name="name" type="xs:string" />
+    <xs:attribute name="text" type="xs:string" />
+    <xs:attribute name="storyLevel" type="StoryLevel" />
+    <xs:attribute name="culture" type="GameId" />
+    <xs:attribute name="suggestedTown" type="xs:string" />
+    <xs:attribute name="art" type="xs:string" />
+    <xs:attribute name="order" type="xs:nonNegativeInteger" />
+    <xs:attribute name="points" type="xs:nonNegativeInteger" />
+    <xs:attribute name="setting" type="xs:string" />
+  </xs:complexType>
+
+  <xs:element name="Starts">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Start" type="Start" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

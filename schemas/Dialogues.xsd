@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dialogues (C22): pages of lines and options shown in Bannerlord's own conversation, the player speaking to a lord
+  or notable (scope "target"). A dialogue with an entry adds its entryText as a player line in live conversations
+  with that kind of hero, when EntryIf passes; one with entry="none" is only started by the loa.play_dialogue console command.
+  Options work like event options, with next (the node it leads to; none ends the conversation), failNext (where a
+  failed check leads) and favour (the scope whose favour the option calls in: it always succeeds and shows as
+  "[Favour]"). At most 40 nodes.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="ScopeName">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="DialogueEntry">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none"><xs:annotation><xs:documentation>Only the loa.play_dialogue console command starts it.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="lord"><xs:annotation><xs:documentation>An entry line when talking to a lord.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="notable"><xs:annotation><xs:documentation>An entry line when talking to a notable.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="any"><xs:annotation><xs:documentation>An entry line when talking to a lord or a notable.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="DialogueCheck">
+    <xs:annotation><xs:documentation>A skill check. Chance = 50 + (skill - difficulty) / 2, moved by the option's trait tags, kept between 5% and 95%.</xs:documentation></xs:annotation>
+    <xs:attribute name="skill" type="xs:string" use="required">
+      <xs:annotation><xs:documentation>The game's skill id, e.g. Charm, Roguery, Leadership.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="difficulty" type="xs:nonNegativeInteger" use="required">
+      <xs:annotation><xs:documentation>The skill level that gives even odds, 0 to 400.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="target" type="ScopeName">
+      <xs:annotation><xs:documentation>A scope whose traits also move the odds, the other way round.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="traitStep" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Percent per trait level, 0 to 25. 10 by default.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="DialogueOption">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="ShowIf" type="ConditionList" minOccurs="0" />
+      <xs:element name="ValidIf" type="ConditionList" minOccurs="0" />
+      <xs:element name="Check" type="DialogueCheck" minOccurs="0" />
+      <xs:element name="Effects" type="EffectList" minOccurs="0" />
+      <xs:element name="OnFailure" type="EffectList" minOccurs="0" />
+      <xs:element name="Pose" type="CharacterPose" minOccurs="0" />
+    </xs:choice>
+    <xs:attribute name="id" type="ScopeName" use="required" />
+    <xs:attribute name="text" type="xs:string" use="required" />
+    <xs:attribute name="tooltip" type="xs:string" />
+    <xs:attribute name="resultText" type="xs:string">
+      <xs:annotation><xs:documentation>The other hero's answer after choosing, or after a passed check.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="failText" type="xs:string">
+      <xs:annotation><xs:documentation>The answer after a failed check.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="trait" type="xs:string">
+      <xs:annotation><xs:documentation>Trait tags, space-separated, with "-" for the other end. They move the check's odds and get traitXp.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="traitXp" type="xs:nonNegativeInteger" />
+    <xs:attribute name="next" type="ScopeName">
+      <xs:annotation><xs:documentation>The node this option leads to. Left out, the conversation ends.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="failNext" type="ScopeName">
+      <xs:annotation><xs:documentation>The node a failed check leads to; next when left out. Needs a Check.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="favour" type="ScopeName">
+      <xs:annotation><xs:documentation>Calls in the favour this scope owes the player (usually "target"): shown only while one is usable, always succeeds, so no Check.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="DialogueNode">
+    <xs:sequence>
+      <xs:element name="Option" type="DialogueOption" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ScopeName" use="required" />
+    <xs:attribute name="text" type="xs:string" use="required" />
+    <xs:attribute name="speaker" type="ScopeName">
+      <xs:annotation><xs:documentation>Who says the line; the dialogue's speaker when left out.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="Dialogue">
+    <xs:sequence>
+      <xs:element name="EntryIf" type="ConditionList" minOccurs="0">
+        <xs:annotation><xs:documentation>When the entry line shows, with the conversation hero in scope "target".</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Node" type="DialogueNode" maxOccurs="40" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="title" type="xs:string" />
+    <xs:attribute name="start" type="ScopeName">
+      <xs:annotation><xs:documentation>The first node; the first listed when left out.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="speaker" type="ScopeName" />
+    <xs:attribute name="entry" type="DialogueEntry" />
+    <xs:attribute name="entryText" type="xs:string">
+      <xs:annotation><xs:documentation>The player's line that opens it in a live conversation. Needed unless entry="none".</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="art" type="xs:string" />
+    <xs:attribute name="icon" type="xs:string" />
+    <xs:attribute name="setting" type="xs:string" />
+  </xs:complexType>
+
+  <xs:element name="Dialogues">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Dialogue" type="Dialogue" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

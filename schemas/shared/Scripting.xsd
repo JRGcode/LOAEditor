@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Conditions and effects, shared by every content type that uses them. Include it with
+  <xs:include schemaLocation="shared/Scripting.xsd"/> and use the ConditionList and EffectList types.
+
+  Each condition or effect type reads its own attributes, which XSD can't tie to the type attribute, so this
+  schema allows every built-in attribute on every element. LOA's loader is the real check: it reports a
+  missing, unknown or badly formed attribute with file and line. Type names list LOA's built-ins for editor
+  completion, but any lower-case name is allowed, because other mods can add types in C#.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:simpleType name="ScriptTypeNamePattern">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BuiltinConditionType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="is_adventurer">
+        <xs:annotation><xs:documentation>The scoped hero's clan is an adventurer company. Attributes: [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="gold_at_least">
+        <xs:annotation><xs:documentation>The scoped hero has at least this much gold. Attributes: value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="skill_at_least">
+        <xs:annotation><xs:documentation>The scoped hero's skill is at least value. Attributes: skill (the game's id, e.g. Leadership), value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="rare_window">
+        <xs:annotation><xs:documentation>True for days out of every "every" days, on days that differ per decision or event (a hash of its id). Attributes: every, days.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="culture_is">
+        <xs:annotation><xs:documentation>The scoped hero's culture. Attributes: value ("vlandia" or "culture:vlandia"), [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="prestige_at_least">
+        <xs:annotation><xs:documentation>The player has at least this much Prestige. Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="band_unlocked">
+        <xs:annotation><xs:documentation>The player has unlocked this band for camp recruitment. Attributes: band (a band id, e.g. "loa:khuzait_khans_guard").</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="settlement_stat">
+        <xs:annotation><xs:documentation>A settlement stat is below a value or at least a value. Attributes: stat (security, loyalty, food, prosperity, hearth or militia), below or at_least, [settlement] (a settlement scope, "town" by default).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="bandits_near">
+        <xs:annotation><xs:documentation>At least this many bandit parties are near a settlement. Attributes: [at_least] (1), [distance] (6 map units), [settlement].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="villages_raided">
+        <xs:annotation><xs:documentation>At least this many of a town's or castle's villages are raided or being raided. Attributes: [at_least] (1), [settlement].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="settlement_at_war">
+        <xs:annotation><xs:documentation>The settlement's faction is at war. Attributes: [settlement].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="has_artifact">
+        <xs:annotation><xs:documentation>The player holds an artifact made from this content (C12). Attributes: artifact, [equipped] (true to need it in its slot).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="artifacts_at_least">
+        <xs:annotation><xs:documentation>The player holds at least this many artifacts of any kind (C18). Attributes: value, [equipped] (true to count only those in their slots).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="has_flag">
+        <xs:annotation><xs:documentation>A story flag is set (C15). Attributes: flag (e.g. "loa:spared_the_deserter").</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="trait_at_least">
+        <xs:annotation><xs:documentation>The scoped hero's trait is at least this level, -2 to 2 (C15). Attributes: trait (mercy, valor, honor, generosity or calculating), value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="trait_at_most">
+        <xs:annotation><xs:documentation>The scoped hero's trait is at most this level (C15). Attributes: trait, value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="relation_at_least">
+        <xs:annotation><xs:documentation>The player's relation with the scoped hero is at least this (C15). Attributes: value, scope.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="provisions_at_least">
+        <xs:annotation><xs:documentation>The player has at least this many provisions (C15). Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="terrain_is">
+        <xs:annotation><xs:documentation>The terrain under the player's party is one of these (C15). Attributes: value (space-separated, e.g. "forest mountain").</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="in_settlement">
+        <xs:annotation><xs:documentation>The player's party is inside a settlement (C15). Attributes: [kind] (space-separated: town, castle, village, hideout).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="men_at_least">
+        <xs:annotation><xs:documentation>The player's party has at least this many healthy men (C15). Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="chain_active">
+        <xs:annotation><xs:documentation>The chain is running now (C17). Attributes: chain.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="chain_ended">
+        <xs:annotation><xs:documentation>The chain has ended, with any result or just this one (C17). Attributes: chain, [result] (an ending stage's id, or expired, failed or stopped).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="has_favour">
+        <xs:annotation><xs:documentation>The scoped hero owes the player a favour that can be called in now (C21). Attributes: [scope] (usually target), [strength] (major: only a major favour passes).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="crime_at_least">
+        <xs:annotation><xs:documentation>The player's crime rating with the scoped hero's faction is at least this much (C21). Attributes: value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="knows_secret">
+        <xs:annotation><xs:documentation>The player knows a secret of the scoped hero that is not used up (C21). Attributes: [scope], [secret] (a secret id).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="landing_enabled">
+        <xs:annotation><xs:documentation>The Landing switch is on in Mod Options (C24). For a ShowIf, so realm content hides when it is off. No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="fiefs_at_least">
+        <xs:annotation><xs:documentation>The player's clan holds at least this many towns and castles; villages don't count (C24). Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="clan_tier_at_least">
+        <xs:annotation><xs:documentation>The player's clan is at least this tier (C24). Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="can_found_realm">
+        <xs:annotation><xs:documentation>The player could found a realm now: Landing is on, the clan is an adventurer company sworn to no kingdom as a vassal (a mercenary contract is fine), and the player is free and not in a battle or siege (C24). The costs and the fief are separate conditions. No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="can_abandon_realm">
+        <xs:annotation><xs:documentation>The player could abandon their realm now: Landing is on, the clan is landed, the player is free and not in a battle or siege, and a ruler's kingdom has no votes waiting (C24). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="npc_adventurers_enabled">
+        <xs:annotation><xs:documentation>The NPC adventurers switch is on in Mod Options (C25). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="is_npc_adventurer">
+        <xs:annotation><xs:documentation>The scoped hero leads an NPC adventurer company (C25). Attributes: [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="has_hired_adventurer">
+        <xs:annotation><xs:documentation>The player has hired an NPC adventurer company that still rides with them (C25). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="scripted">
+        <xs:annotation><xs:documentation>Runs a ScriptedCondition by id. Attributes: id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BuiltinEffectType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="add_gold">
+        <xs:annotation><xs:documentation>Gives the scoped hero gold, or takes it with a negative value (never below zero). Attributes: value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_modifier">
+        <xs:annotation><xs:documentation>Adds a bonus to the player's stack, shown in the stat's tooltip. Attributes: stat, value ("10%" for percent, else flat), [days], source (text with a {=id}), [sourceId].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_prestige">
+        <xs:annotation><xs:documentation>Gives the player Prestige, raised by prestige_gain bonuses, or spends it with a negative value (never below zero). Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="give_artifact">
+        <xs:annotation><xs:documentation>Gives the player an artifact, to storage (C12). A unique one already held is skipped. Attributes: artifact (an artifact id, e.g. "loa:wolf_helm").</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="unlock_band">
+        <xs:annotation><xs:documentation>Lets the player recruit this band from the camp from now on, whatever its culture or tier. Attributes: band (a band id, e.g. "loa:khuzait_khans_guard").</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="change_settlement">
+        <xs:annotation><xs:documentation>Changes a settlement stat within the game's limits. Attributes: stat, value, [settlement].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="change_power">
+        <xs:annotation><xs:documentation>Adds to a notable's power, or takes it with a negative value. Attributes: value, [scope] (e.g. giver).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="spawn_patrol">
+        <xs:annotation><xs:documentation>Sends out a faction party (a spawn with allegiance="faction") from a settlement for its owner clan. Attributes: spawn, [settlement], [days], [tier].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="start_event">
+        <xs:annotation><xs:documentation>Queues another event, now or after some days, carrying this script's scopes (C15). Attributes: event, [days].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="set_flag">
+        <xs:annotation><xs:documentation>Sets a story flag, for good or for some days (C15). Attributes: flag, [days].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="clear_flag">
+        <xs:annotation><xs:documentation>Clears a story flag (C15). Attributes: flag.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_trait_xp">
+        <xs:annotation><xs:documentation>Gives the player trait XP as vanilla incidents do; negative moves the other way (C15). Attributes: trait, value (up to 500 either way).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_skill_xp">
+        <xs:annotation><xs:documentation>Gives the scoped hero a direct skill XP award. Attributes: skill, value (1 to 10000), [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="change_relation">
+        <xs:annotation><xs:documentation>Changes the player's relation with the scoped hero (C15). Attributes: value, scope.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_provisions">
+        <xs:annotation><xs:documentation>Gives the player provisions up to what the camp carries, or takes them with a negative value (C15). Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="wound_troops">
+        <xs:annotation><xs:documentation>Wounds a share of the player's healthy regular troops (C15). Attributes: share (0 to 1).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="spawn_party">
+        <xs:annotation><xs:documentation>Spawns a hostile party from a spawn template near the player, owned by whatever ran the effect so it is cleaned up with it (C15). Attributes: spawn, [tier] (1-6), [days].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="start_chain">
+        <xs:annotation><xs:documentation>Starts a chain, carrying this script's scopes into it (C17). Attributes: chain.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_crime">
+        <xs:annotation><xs:documentation>Adds crime with the faction the scoped hero belongs to, or clears it with a negative value (C21). Attributes: value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_renown">
+        <xs:annotation><xs:documentation>Gives renown to the scoped hero's clan, or takes it with a negative value (never below zero) (C21). Attributes: value, [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_favour">
+        <xs:annotation><xs:documentation>The scoped hero owes the player a favour (C21). Attributes: [scope], [strength] (minor by default; a major favour opens bigger asks and rests 84 days between uses).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="use_favour">
+        <xs:annotation><xs:documentation>Calls in the favour the scoped hero owes: a minor one is spent, a major one rests (C21). Attributes: [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="reveal_secret">
+        <xs:annotation><xs:documentation>The player learns the scoped hero's secret, if they have one (C21). Attributes: [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="expose_secret">
+        <xs:annotation><xs:documentation>Makes the player's known secret of the scoped hero public and runs its OnExpose (C21). Attributes: [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="secret_to_favour">
+        <xs:annotation><xs:documentation>Holds the player's known secret over the scoped hero: they owe a favour of the secret's strength (C21). Attributes: [scope].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="found_realm">
+        <xs:annotation><xs:documentation>Founds a kingdom ruled by the player's clan, which becomes landed, and asks the player to name it (C24). Put its costs in their own effects, guarded by can_found_realm. No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="abandon_realm">
+        <xs:annotation><xs:documentation>Gives up the player's throne, kingdom and every town and castle; regular men not in a band leave, and the clan is an adventurer company again (C24). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="spawn_npc_adventurer">
+        <xs:annotation><xs:documentation>Spawns an NPC adventurer company at the settlement scope's settlement, or near the player if it is unset (C25). Attributes: [adventurer] (a named adventurer id; a generated company if missing), [culture], [settlement].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="hire_npc_adventurer">
+        <xs:annotation><xs:documentation>Hires the company the scoped hero leads: it follows the player until their next contract ends (C25). Attributes: [scope], [free] (true skips the price).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="scripted">
+        <xs:annotation><xs:documentation>Runs a ScriptedEffect by id. Attributes: id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ConditionTypeName">
+    <xs:union memberTypes="BuiltinConditionType ScriptTypeNamePattern" />
+  </xs:simpleType>
+
+  <xs:simpleType name="EffectTypeName">
+    <xs:union memberTypes="BuiltinEffectType ScriptTypeNamePattern" />
+  </xs:simpleType>
+
+  <xs:attributeGroup name="ScriptAttributes">
+    <xs:attribute name="value" type="xs:string" />
+    <xs:attribute name="scope" type="xs:string">
+      <xs:annotation><xs:documentation>The hero it applies to: a named scope such as "giver" or "scope:giver". Leave out for the player.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="skill" type="xs:string" />
+    <xs:attribute name="stat" type="xs:string" />
+    <xs:attribute name="days" type="xs:decimal" />
+    <xs:attribute name="every" type="xs:positiveInteger">
+      <xs:annotation><xs:documentation>The cycle length in days, for rare_window.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="source" type="xs:string" />
+    <xs:attribute name="sourceId" type="xs:string" />
+    <xs:attribute name="id" type="xs:string" />
+    <xs:attribute name="band" type="xs:string">
+      <xs:annotation><xs:documentation>A band id, for unlock_band and band_unlocked.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="settlement" type="xs:string">
+      <xs:annotation><xs:documentation>The settlement it applies to: a named settlement scope such as "town" (the default) or "target".</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="below" type="xs:decimal" />
+    <xs:attribute name="at_least" type="xs:decimal" />
+    <xs:attribute name="distance" type="xs:decimal" />
+    <xs:attribute name="spawn" type="xs:string" />
+    <xs:attribute name="tier" type="xs:positiveInteger" />
+    <xs:attribute name="artifact" type="xs:string" />
+    <xs:attribute name="equipped" type="xs:boolean" />
+    <xs:attribute name="event" type="xs:string">
+      <xs:annotation><xs:documentation>An event id, for start_event.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="flag" type="xs:string">
+      <xs:annotation><xs:documentation>A story flag name, e.g. "loa:spared_the_deserter".</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="trait" type="xs:string">
+      <xs:annotation><xs:documentation>mercy, valor, honor, generosity or calculating.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="kind" type="xs:string" />
+    <xs:attribute name="chain" type="xs:string">
+      <xs:annotation><xs:documentation>A chain id, for start_chain, chain_active and chain_ended.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="result" type="xs:string">
+      <xs:annotation><xs:documentation>For chain_ended: an ending stage's id, or expired, failed or stopped.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="share" type="xs:decimal" />
+    <xs:attribute name="strength" type="xs:string">
+      <xs:annotation><xs:documentation>minor or major (batch 2 note 4); weak and strong, the C21 names, mean the same.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="secret" type="xs:string">
+      <xs:annotation><xs:documentation>A secret id, e.g. "loa:gambling_debts" (C21).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="adventurer" type="xs:string">
+      <xs:annotation><xs:documentation>A named NPC adventurer id, e.g. "loa:example" (C25).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="culture" type="xs:string">
+      <xs:annotation><xs:documentation>A culture id, e.g. "empire" (C25).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="free" type="xs:boolean" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:attributeGroup>
+
+  <xs:complexType name="ConditionElement">
+    <xs:attribute name="type" type="ConditionTypeName" use="required" />
+    <xs:attributeGroup ref="ScriptAttributes" />
+  </xs:complexType>
+
+  <xs:complexType name="EffectElement">
+    <xs:attribute name="type" type="EffectTypeName" use="required" />
+    <xs:attributeGroup ref="ScriptAttributes" />
+  </xs:complexType>
+
+  <!-- A list of conditions that must all hold. All, Any and Not nest. -->
+  <xs:complexType name="ConditionList">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="Condition" type="ConditionElement" />
+      <xs:element name="All" type="ConditionList">
+        <xs:annotation><xs:documentation>Holds when every condition inside holds.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Any" type="ConditionList">
+        <xs:annotation><xs:documentation>Holds when at least one condition inside holds.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Not" type="ConditionList">
+        <xs:annotation><xs:documentation>Holds when the conditions inside do not all hold.</xs:documentation></xs:annotation>
+      </xs:element>
+    </xs:choice>
+  </xs:complexType>
+
+  <!-- Effects, applied in order. -->
+  <xs:complexType name="EffectList">
+    <xs:sequence>
+      <xs:element name="Effect" type="EffectElement" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Content ids: namespace:name in lower case with underscores, e.g. loa:varek. -->
+  <xs:simpleType name="ContentId">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*:[a-z0-9_]+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ContentMode">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="replace">
+        <xs:annotation><xs:documentation>Add the id, or replace an earlier definition. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="merge">
+        <xs:annotation><xs:documentation>Add to an earlier definition, as the content type defines.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="remove">
+        <xs:annotation><xs:documentation>Delete an earlier definition.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="CharacterPose">
+    <xs:annotation><xs:documentation>Batch 3: how the 3D player or actor in the event window stands, looks and reacts. On an event it applies while choosing; on an option, on its outcome page. Unknown names are warned about and skipped in game.</xs:documentation></xs:annotation>
+    <xs:attribute name="who" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="player" />
+          <xs:enumeration value="actor" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="pose" type="xs:string">
+      <xs:annotation><xs:documentation>A conversation body pose, as vanilla's [ib:]: normal, aggressive, closed, confident, demure, hip, nervous, warrior, weary, with 2 (and confident3) for variants.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="face" type="xs:string">
+      <xs:annotation><xs:documentation>A facial idle, as vanilla's [if:]: convo_annoyed, convo_grave, convo_delighted, convo_predatory and so on.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="reaction" type="xs:string">
+      <xs:annotation><xs:documentation>positive or negative, as vanilla's [rb:]: played once, then back to the pose.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="action">
+      <xs:annotation><xs:documentation>Any act_ action from the game's warrior action set (as_human_warrior and its female set), such as act_cheer_1, act_greeting_front_1 or act_conversation_threat_point. Played once on top of the pose; an action with a continue-to action, such as a kneel, carries on into it. In game the name is checked against the person's action set first. If it isn't there, the reaction plays instead, if there is one.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="act_[a-z0-9_]+" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="when">
+      <xs:annotation><xs:documentation>Options only: always (default), or only after a passed (success) or failed (failure) check.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="always" />
+          <xs:enumeration value="success" />
+          <xs:enumeration value="failure" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+</xs:schema>

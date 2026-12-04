@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Trait bonuses (C23): what Bannerlord's personality traits give the player. Each <Level> lists the trait's
+  whole effect at that level (-2, -1, 1 or 2); it replaces the level before rather than adding to it. Level 0
+  gives nothing. The bonuses go through the modifier service under the game's own name for the level, for
+  example "Fearless", so they show in the game's tooltips. A trait can't be merged: replace it whole, or remove
+  it with mode="remove". Stats are the modifier service's stat keys; an unknown stat loads with a warning and
+  does nothing.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="TraitBonusName">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="mercy" />
+      <xs:enumeration value="valor" />
+      <xs:enumeration value="honor" />
+      <xs:enumeration value="generosity" />
+      <xs:enumeration value="calculating" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TraitBonusLevel">
+    <xs:restriction base="xs:int">
+      <xs:enumeration value="-2" />
+      <xs:enumeration value="-1" />
+      <xs:enumeration value="1" />
+      <xs:enumeration value="2" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TraitModifierKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="percent">
+        <xs:annotation><xs:documentation>A fraction: 0.10 is +10%, -0.15 is 15% less. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="flat">
+        <xs:annotation><xs:documentation>Added to the stat before percentages, e.g. +3 morale.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="TraitModifier">
+    <xs:attribute name="stat" use="required">
+      <xs:annotation><xs:documentation>The stat key, e.g. "party_morale".</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="[a-z][a-z0-9_]*" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="value" type="xs:float" use="required" />
+    <xs:attribute name="kind" type="TraitModifierKind" />
+  </xs:complexType>
+
+  <xs:complexType name="TraitLevel">
+    <xs:sequence>
+      <xs:element name="Modifier" type="TraitModifier" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="value" type="TraitBonusLevel" use="required" />
+  </xs:complexType>
+
+  <xs:complexType name="TraitBonus">
+    <xs:sequence>
+      <xs:element name="Level" type="TraitLevel" minOccurs="0" maxOccurs="4" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="trait" type="TraitBonusName">
+      <xs:annotation><xs:documentation>The personality trait. Needed unless mode="remove".</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:element name="Traits">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Trait" type="TraitBonus" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Encyclopedia concepts in the game's own format (Concept.Deserialize in refs/1.5.7): loaded by the game through a
+  Concepts XmlNode in SubModule.xml, not by LOA's content loader. group is one of the concept page's filters
+  (Characters, Kingdoms, Clans, Parties, Armies, Troops, Items, CampaignIssues).
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:complexType name="Concept">
+    <xs:attribute name="id" type="xs:string" use="required" />
+    <xs:attribute name="title" type="xs:string" use="required" />
+    <xs:attribute name="text" type="xs:string" use="required" />
+    <xs:attribute name="group" type="xs:string" />
+    <xs:attribute name="link_id" type="xs:string" use="required" />
+  </xs:complexType>
+
+  <xs:element name="Concepts">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Concept" type="Concept" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

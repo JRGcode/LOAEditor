@@ -1,0 +1,361 @@
+// Shared state, the content index and small helpers every view uses.
+import { parseXml, plain, textId, easyArtifactId, escapeHtml, slug } from './xml.js';
+
+export const S = {
+  raw: null,          // what /api/state returned
+  schemas: null,      // SchemaSet
+  sources: [],        // { key, label, packId, folder, readonly, files: [File] }
+  entries: [],        // every top-level content element
+  byId: new Map(),    // id → [Entry]
+  usedBy: new Map(),  // id → [{ entry, el, attr }]
+  activePack: null,   // folder of the pack new content goes into
+  localizable: new Set(), // "Tag@attr" pairs LOA writes with {=text ids}
+  seenValues: new Map(),  // "attr" → Set of values used anywhere
+  onNavigate: null,
+  onDirty: null,
+};
+
+// ---------- api ----------
+
+export async function api(name, body) {
+  const res = await fetch('/api/' + name, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+export const artUrl = (p) => (p ? '/art/' + p.split('/').map(encodeURIComponent).join('/') : '');
+
+// ---------- the kinds of content ----------
+
+// Friendly names for each kind of entry, as "<file root>/<element>". Order here is the sidebar's order.
+export const KINDS = [
+  { group: 'Stories', kind: 'Chains/Chain', label: 'Stories', one: 'story', icon: '📜', blurb: 'Narrative chains: stages, objectives, branches and endings told over weeks of play.' },
+  { group: 'Stories', kind: 'Events/Event', label: 'Events & scenes', one: 'event', icon: '❗', blurb: 'Pop-up dilemmas with options. Random ones fire by trigger; followup ones are scenes a story or effect shows.' },
+  { group: 'Stories', kind: 'Decisions/Decision', label: 'Decisions', one: 'decision', icon: '⚖️', blurb: 'Actions on the camp screen\'s Decisions tab.' },
+  { group: 'Stories', kind: 'Dialogues/Dialogue', label: 'Dialogues', one: 'dialogue', icon: '💬', blurb: 'Conversation trees played in Bannerlord\'s own conversations.' },
+  { group: 'Stories', kind: 'Starts/Start', label: 'Starts', one: 'start', icon: '🚩', blurb: 'Choices on LOA\'s start screen.' },
+  { group: 'Stories', kind: 'Events/Category', label: 'Event categories', one: 'event category', icon: '🗂️', blurb: 'Events in a category share a cooldown.' },
+  { group: 'Artifacts', kind: 'Artifacts/Artifact', alias: ['EasyArtifacts/Artifact'], label: 'Artifacts', one: 'artifact', icon: '🗡️', blurb: 'Items the adventurer or the camp equips for bonuses.' },
+  { group: 'Artifacts', kind: 'Artifacts/ArtifactType', label: 'Artifact types', one: 'artifact type', icon: '🧩', blurb: 'A slot\'s name and the bonuses generated artifacts roll.' },
+  { group: 'Artifacts', kind: 'Artifacts/ArtifactNames', label: 'Name lists', one: 'name list', icon: '🔤', blurb: 'Words generated artifact names use, per culture.' },
+  { group: 'Artifacts', kind: 'Artifacts/ArtifactCommission', label: 'Expeditions', one: 'expedition', icon: '🧭', blurb: 'Commissions that send a traveller to find an artifact.' },
+  { group: 'Camp', kind: 'Camp/Upgrade', label: 'Camp buildings', one: 'camp building', icon: '⛺', blurb: 'Upgrades with up to five tiers and attachments.' },
+  { group: 'Camp', kind: 'Camp/Officer', label: 'Officer posts', one: 'officer post', icon: '🎖️', blurb: 'Posts an attachment opens for a companion.' },
+  { group: 'Camp', kind: 'Camp/Purpose', label: 'Company purposes', one: 'purpose', icon: '🎯', blurb: 'What the company is for, with its bonuses.' },
+  { group: 'Camp', kind: 'Camp/CultureNames', label: 'Camp names', one: 'name list', icon: '🏷️', blurb: 'Culture-flavoured names for the camp.' },
+  { group: 'World', kind: 'Contracts/Contract', label: 'Contracts', one: 'contract', icon: '📃', blurb: 'Jobs town notables post on the board.' },
+  { group: 'World', kind: 'Rewards/RewardTable', label: 'Reward tables', one: 'reward table', icon: '🎁', blurb: 'Weighted rewards a pick of three draws from.' },
+  { group: 'World', kind: 'Spawns/Spawn', label: 'Map parties', one: 'map party', icon: '🐺', blurb: 'Parties contracts, events and stories put on the map.' },
+  { group: 'World', kind: 'Bands/Band', label: 'Bands', one: 'band', icon: '🛡️', blurb: 'Troop bands the camp recruits and rewards hand out.' },
+  { group: 'World', kind: 'Adventurers/Goal', label: 'Adventurer goals', one: 'goal', icon: '🗺️', blurb: 'Goals NPC adventurer companies follow.' },
+  { group: 'World', kind: 'Adventurers/Job', label: 'Adventurer jobs', one: 'job', icon: '⚒️', blurb: 'Named jobs for NPC adventurers.' },
+  { group: 'Intrigue', kind: 'Secrets/Secret', label: 'Secrets', one: 'secret', icon: '🤫', blurb: 'Secrets lords and notables keep.' },
+  { group: 'Intrigue', kind: 'Traits/Trait', label: 'Trait bonuses', one: 'trait', icon: '🧠', blurb: 'What each level of a personality trait gives the player.' },
+  { group: 'Advanced', kind: 'Scripts/ScriptedCondition', label: 'Scripted conditions', one: 'scripted condition', icon: '⚙️', blurb: 'Named conditions other content reuses.' },
+  { group: 'Advanced', kind: 'Scripts/ScriptedEffect', label: 'Scripted effects', one: 'scripted effect', icon: '⚙️', blurb: 'Named effects other content reuses.' },
+];
+
+export function kindInfo(kind) {
+  const k = KINDS.find((x) => x.kind === kind || (x.alias || []).includes(kind));
+  if (k) return k;
+  const [root, tag] = kind.split('/');
+  return { group: 'Other', kind, label: `${tag} (${root})`, one: tag, icon: '•', blurb: '' };
+}
+
+/** The list a kind shows in (easy artifacts list with artifacts). */
+export const listKey = (kind) => kindInfo(kind).kind;
+
+// ---------- files and entries ----------
+
+export function makeFile(source, path, text) {
+  const f = { source, path, text, doc: null, root: null, error: null, dirty: false, isNew: false };
+  try {
+    f.doc = parseXml(text);
+    f.root = f.doc.documentElement.nodeName;
+  } catch (e) {
+    f.error = e.message;
+  }
+  return f;
+}
+
+export function loadSources(raw) {
+  const sources = [];
+  if (raw.loa) {
+    const src = { key: 'loa', label: 'LOA', packId: 'loa', folder: null, readonly: true, files: [] };
+    src.files = raw.loa.files.map((f) => makeFile(src, f.path, f.text));
+    sources.push(src);
+  }
+  for (const p of raw.packs) {
+    const src = { key: 'pack:' + p.folder, label: p.name, packId: p.packId, folder: p.folder, readonly: false, files: [], dir: p.dir };
+    src.files = p.files.map((f) => makeFile(src, f.path, f.text));
+    sources.push(src);
+  }
+  S.sources = sources;
+  if (!sources.some((s) => s.folder === S.activePack)) S.activePack = sources.find((s) => !s.readonly)?.folder || null;
+}
+
+export const activeSource = () => (S.activePack && S.sources.find((s) => !s.readonly && s.folder === S.activePack)) || null;
+
+/** The id an entry is known by. Easy artifacts without one get theirs from the pack id and name. */
+export function entryId(el, file) {
+  const id = el.getAttribute('id');
+  if (id) return id;
+  if (file?.root === 'EasyArtifacts' && el.getAttribute('name')) return easyArtifactId(file.source.packId, el.getAttribute('name'));
+  return '';
+}
+
+export function entryLabel(el) {
+  for (const a of ['title', 'name', 'journalTitle']) {
+    const v = el.getAttribute(a);
+    if (v) return plain(v);
+  }
+  const id = el.getAttribute('id') || '';
+  return id.includes(':') ? humanise(id.split(':')[1]) : id || el.nodeName;
+}
+
+export const humanise = (s) => (s || '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+export function buildIndex() {
+  const entries = [];
+  const byId = new Map();
+  const localizable = new Set();
+  const seen = new Map();
+  for (const src of S.sources) {
+    for (const file of src.files) {
+      if (!file.doc) continue;
+      const root = file.doc.documentElement;
+      file.root = root.nodeName;
+      for (const el of root.children) {
+        const kind = `${root.nodeName}/${el.nodeName}`;
+        const e = { source: src, file, el, kind, list: listKey(kind), id: entryId(el, file), label: entryLabel(el) };
+        entries.push(e);
+        if (e.id) { if (!byId.has(e.id)) byId.set(e.id, []); byId.get(e.id).push(e); }
+      }
+      // learn which attributes carry text ids and which values are in use
+      for (const node of root.querySelectorAll('*')) {
+        for (const a of node.attributes) {
+          if (src.readonly && a.value.startsWith('{=')) localizable.add(`${node.nodeName}@${a.name}`);
+          if (!seen.has(a.name)) seen.set(a.name, new Map());
+          const m = seen.get(a.name);
+          m.set(a.value, (m.get(a.value) || 0) + 1);
+        }
+      }
+    }
+  }
+  // who refers to whom: any attribute whose value is a known id
+  const usedBy = new Map();
+  for (const e of entries) {
+    for (const node of [e.el, ...e.el.querySelectorAll('*')]) {
+      for (const a of node.attributes) {
+        if (node === e.el && a.name === 'id') continue;
+        for (const v of refValues(a)) {
+          if (!byId.has(v) || v === e.id) continue;
+          if (!usedBy.has(v)) usedBy.set(v, []);
+          usedBy.get(v).push({ entry: e, el: node, attr: a.name });
+        }
+      }
+    }
+  }
+  // Easy artifacts write text without ids: LOA makes them, so they are not "localizable" for us.
+  S.entries = entries;
+  S.byId = byId;
+  S.usedBy = usedBy;
+  if (localizable.size) S.localizable = localizable;
+  S.seenValues = seen;
+}
+
+function refValues(a) {
+  if (!a.value.includes(':') || a.value.startsWith('{=')) return [];
+  return a.value.includes(' ') ? a.value.split(/\s+/) : [a.value];
+}
+
+/** Ids an entry refers to. */
+export function usesOf(entry) {
+  const out = [];
+  for (const node of [entry.el, ...entry.el.querySelectorAll('*')]) {
+    for (const a of node.attributes) {
+      if (node === entry.el && a.name === 'id') continue;
+      for (const v of refValues(a)) if (S.byId.has(v) && v !== entry.id && !out.some((o) => o.id === v)) out.push({ id: v, attr: a.name, el: node });
+    }
+  }
+  return out;
+}
+
+/** The entry an id names, preferring the active pack (it overrides LOA). */
+export function lookup(id) {
+  const list = S.byId.get(id);
+  if (!list) return null;
+  return list.find((e) => e.source.folder === S.activePack) || list.find((e) => !e.source.readonly) || list[0];
+}
+
+export function entriesOfList(list) {
+  return S.entries.filter((e) => e.list === list);
+}
+
+export function isLocalizable(tag, attr) {
+  return S.localizable.has(`${tag}@${attr}`);
+}
+
+// ---------- making changes ----------
+
+export function markDirty(file) {
+  file.dirty = true;
+  S.onDirty?.();
+}
+
+export function dirtyFiles() {
+  return S.sources.flatMap((s) => s.files.filter((f) => f.dirty));
+}
+
+/** The pack file new content of a root type goes into, made if needed. */
+export function targetFile(src, root, preferredPath) {
+  if (preferredPath) {
+    const f = src.files.find((x) => x.path === preferredPath);
+    if (f) return f;
+  } else {
+    const f = src.files.find((x) => x.root === root && !x.error);
+    if (f) return f;
+  }
+  const path = preferredPath || defaultPath(root);
+  const file = makeFile(src, path, `<?xml version="1.0" encoding="utf-8"?>\n<${root}>\n</${root}>\n`);
+  file.isNew = true;
+  src.files.push(file);
+  return file;
+}
+
+const FOLDERS = { EasyArtifacts: 'artifacts/easy_artifacts.xml', Artifacts: 'artifacts/artifacts.xml' };
+export const defaultPath = (root) => FOLDERS[root] || `${root.toLowerCase()}/${root.toLowerCase()}.xml`;
+
+/** Text ids: "{=<pack>_<entry>_<part>}". Adds one to every localizable attribute that lacks one. */
+export function addTextIds(entry) {
+  if (entry.file.root === 'EasyArtifacts') return 0;
+  const pack = entry.source.packId;
+  const local = (entry.id.split(':')[1] || slug(entry.label)).slice(0, 40);
+  const used = new Set();
+  for (const f of entry.source.files) {
+    if (!f.doc) continue;
+    for (const node of f.doc.querySelectorAll('*')) for (const a of node.attributes) { const t = textId(a.value); if (t) used.add(t); }
+  }
+  let added = 0;
+  const walk = (node, prefix) => {
+    for (const a of [...node.attributes]) {
+      if (!isLocalizable(node.nodeName, a.name) || !a.value || a.value.startsWith('{=')) continue;
+      let id = `${pack}_${local}${prefix}_${slug(a.name)}`;
+      let n = 2;
+      while (used.has(id)) id = `${pack}_${local}${prefix}_${slug(a.name)}_${n++}`;
+      used.add(id);
+      node.setAttribute(a.name, `{=${id}}${a.value}`);
+      added++;
+    }
+    const counts = {};
+    for (const c of node.children) {
+      const tag = c.nodeName.toLowerCase();
+      counts[tag] = (counts[tag] || 0) + 1;
+      const name = c.getAttribute('id') || c.getAttribute('name') || (counts[tag] > 1 ? tag + counts[tag] : tag);
+      walk(c, `${prefix}_${slug(name)}`);
+    }
+  };
+  walk(entry.el, '');
+  return added;
+}
+
+/** A fresh id in a pack's namespace that nothing uses yet. */
+export function freshId(packId, base) {
+  let local = slug(base) || 'new';
+  let id = `${packId}:${local}`;
+  let n = 2;
+  while (S.byId.has(id)) id = `${packId}:${local}_${n++}`;
+  return id;
+}
+
+// ---------- known value lists ----------
+
+export const STATS = [
+  ['Travel', 'party_speed map_sight'],
+  ['Provisions', 'provisions_use provisions_capacity provisions_terrain_cost provisions_price'],
+  ['The company', 'party_morale party_healing roster_capacity'],
+  ['Bands', 'band_unit_cap band_recruit_cost band_refill_cost band_grow_cost'],
+  ['Battle', 'battle_deaths battle_gold battle_loot ransom_value battle_deaths_infantry battle_deaths_archers battle_deaths_cavalry battle_deaths_horse_archers battle_deaths_veterans'],
+  ['Troop damage', 'troop_damage troop_damage_taken troop_damage_infantry troop_damage_archers troop_damage_cavalry troop_damage_horse_archers troop_damage_veterans troop_damage_taken_infantry troop_damage_taken_archers troop_damage_taken_cavalry troop_damage_taken_horse_archers troop_damage_taken_veterans'],
+  ['Contracts', 'contract_gold contract_prestige contract_gold_beat_parties contract_gold_deliver contract_gold_escort contract_gold_missive contract_prestige_beat_parties contract_prestige_deliver contract_prestige_escort contract_prestige_missive'],
+  ['Prestige', 'prestige_gain prestige_daily'],
+  ['The adventurer', 'hero_hit_points hero_skill_xp'],
+  ['Artifacts', 'artifact_wear artifact_repair_cost'],
+  ['The camp', 'camp_slots'],
+  ['Intrigue', 'secret_reveal'],
+].map(([area, list]) => ({ area, stats: list.split(' ') }));
+
+export const SKILLS = 'OneHanded TwoHanded Polearm Bow Crossbow Throwing Riding Athletics Crafting Scouting Tactics Roguery Charm Leadership Trade Steward Medicine Engineering'.split(' ');
+export const TRAITS = 'mercy valor honor generosity calculating'.split(' ');
+export const CULTURES = 'aserai battania empire khuzait sturgia vlandia nord'.split(' ');
+
+/** What an attribute's value refers to, for pickers and links. Returns entry list keys. */
+export const REF_ATTRS = {
+  event: ['Events/Event'], chain: ['Chains/Chain'], artifact: ['Artifacts/Artifact'], spawn: ['Spawns/Spawn'],
+  band: ['Bands/Band'], decision: ['Decisions/Decision'], secret: ['Secrets/Secret'], rewards: ['Rewards/RewardTable'],
+  purpose: ['Camp/Purpose'], officer: ['Camp/Officer'], upgrade: ['Camp/Upgrade'], adventurer: ['Adventurers/Job'],
+  goal: ['Adventurers/Goal'], dialogue: ['Dialogues/Dialogue'],
+};
+
+export function refListsFor(tag, attr) {
+  if (attr === 'category' && tag === 'Event') return ['Events/Category'];
+  if (attr === 'type' && ['Artifact', 'ArtifactCommission'].includes(tag)) return ['Artifacts/ArtifactType'];
+  if (attr === 'template' && tag === 'Spawn') return ['Bands/Band'];
+  return REF_ATTRS[attr] || null;
+}
+
+/** Suggestions for an attribute: ids it can refer to, game objects, and values used elsewhere. */
+export function suggestions(tag, attr) {
+  const out = new Map(); // value → label
+  const lists = refListsFor(tag, attr);
+  if (lists) for (const e of S.entries) if (lists.includes(e.list) && e.id) out.set(e.id, e.label);
+  const g = S.raw?.game;
+  if (attr === 'stat') for (const s of STATS.flatMap((x) => x.stats)) out.set(s, '');
+  if (attr === 'skill') for (const s of SKILLS) out.set(s, '');
+  if (attr === 'trait') for (const s of TRAITS) out.set(s, '');
+  if (attr === 'culture') for (const c of g?.cultures?.length ? g.cultures.map((c) => c.id) : CULTURES) out.set(c, '');
+  if (attr === 'settlement' && g) for (const s of g.settlements) if (s.kind !== 'village' && s.kind !== 'hideout') out.set(`${s.kind === 'castle' ? 'castle' : 'town'}:${s.id}`, s.name);
+  if (attr === 'clan' && g) for (const c of g.clans) out.set(`clan:${c.id}`, c.name);
+  if (attr === 'template' && g) for (const t of g.partyTemplates) out.set(`party_template:${t}`, '');
+  const seen = S.seenValues.get(attr);
+  if (seen && !['text', 'title', 'tooltip', 'resultText', 'failText', 'description', 'story', 'journalText', 'id', 'name'].includes(attr)) {
+    for (const v of seen.keys()) if (!out.has(v) && v.length < 80 && !v.startsWith('{=')) out.set(v, '');
+  }
+  return out;
+}
+
+/** A settlement reference such as "town:town_S1" as "Varcheg". */
+export function settlementName(ref) {
+  const id = (ref || '').replace(/^(town|castle|village|settlement):/, '');
+  const s = S.raw?.game?.settlements.find((x) => x.id === id);
+  return s ? s.name : null;
+}
+
+// ---------- small DOM helpers ----------
+
+export { escapeHtml, plain, textId };
+
+export function h(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+
+export function toast(msg, kind = 'info') {
+  const box = document.getElementById('toasts');
+  const t = h(`<div class="toast ${kind}">${escapeHtml(msg)}</div>`);
+  box.appendChild(t);
+  setTimeout(() => t.classList.add('gone'), 3500);
+  setTimeout(() => t.remove(), 4000);
+}
+
+/** A link to an entry by id, or plain text when no entry has it. */
+export function idLink(id, text) {
+  const e = lookup(id);
+  if (!e) {
+    const town = settlementName(id);
+    return `<code title="${escapeHtml(id)}">${escapeHtml(text || town || id)}</code>`;
+  }
+  return `<a href="#" class="ref" data-goto="${escapeHtml(id)}" title="${escapeHtml(id)}">${escapeHtml(text || e.label)}</a>`;
+}

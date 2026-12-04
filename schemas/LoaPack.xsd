@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A content pack's manifest, ModuleData/LOA/pack.xml. Any module with one is an LOA content pack.
+  The id is the namespace of every id the pack adds: pack "mypack" adds "mypack:..." ids.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:element name="LoaPack">
+    <xs:complexType>
+      <xs:attribute name="id" use="required">
+        <xs:annotation><xs:documentation>The pack id: lower case letters, digits and underscores, starting with a letter.</xs:documentation></xs:annotation>
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:pattern value="[a-z][a-z0-9_]*" />
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="apiVersion" type="xs:positiveInteger" use="required">
+        <xs:annotation><xs:documentation>The LOA content API the pack is written for. This version of LOA reads 1.</xs:documentation></xs:annotation>
+      </xs:attribute>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

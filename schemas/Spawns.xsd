@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Spawn templates: parties the PartySpawner puts on the map for contracts, events and chains. A party's size
+  is the player's party size x strength, raised by the owner's tier, kept between min and max. Its troops are
+  rolled from the party template's stacks and the <Troop> entries, by weight. Hostile parties belong to a
+  vanilla bandit clan. A spawn can't be merged: replace it whole, or remove it with mode="remove".
+  Clan, template and troop ids are checked when the party spawns; a missing one is logged and skipped.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="SpawnMode">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="replace">
+        <xs:annotation><xs:documentation>Add the spawn, or replace an earlier one with the same id. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="remove">
+        <xs:annotation><xs:documentation>Remove an earlier spawn. Needs only the id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnAllegiance">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="bandit">
+        <xs:annotation><xs:documentation>Hostile to everyone, in a vanilla bandit clan. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="faction">
+        <xs:annotation><xs:documentation>A party of the clan that owns a settlement, e.g. a patrol a lord sends out after a contract. Spawned by spawn_patrol, which names the settlement. Takes no clan; with no template or troops it uses the settlement culture's basic troops.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnBehaviour">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="patrol"><xs:annotation><xs:documentation>Wanders around where it spawned.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="ambush"><xs:annotation><xs:documentation>Waits where it spawned and attacks the player who comes within its radius.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="travel"><xs:annotation><xs:documentation>Marches to a settlement its owner names (the nearest town if none) and leaves the map there.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="flee"><xs:annotation><xs:documentation>Runs from the player who comes within its radius.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="hold"><xs:annotation><xs:documentation>Guards the spot it spawned at.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="hunt"><xs:annotation><xs:documentation>Hunts the player wherever they go.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnSize">
+    <xs:restriction base="xs:int">
+      <xs:minInclusive value="1" />
+      <xs:maxInclusive value="500" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnWeight">
+    <xs:restriction base="xs:int">
+      <xs:minInclusive value="1" />
+      <xs:maxInclusive value="1000" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnStrength">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0.01" />
+      <xs:maxInclusive value="20" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnDistance">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0" />
+      <xs:maxInclusive value="50" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnRadius">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0.5" />
+      <xs:maxInclusive value="50" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnLifetime">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0.1" />
+      <xs:maxInclusive value="365" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SpawnNonEmptyString">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="Spawns">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Spawn" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Troop" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="id" type="SpawnNonEmptyString" use="required">
+                    <xs:annotation><xs:documentation>The game's troop id, e.g. "troop:looter".</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="weight" type="SpawnWeight">
+                    <xs:annotation><xs:documentation>How likely each man is this troop, against the other entries and the template's stacks. Default 1.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="SpawnMode" />
+            <xs:attribute name="name" type="xs:string">
+              <xs:annotation><xs:documentation>The party's name on the map, with a text id, e.g. "{=mypack_spawn_raiders}Road raiders". Leave out for the clan's party name.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="allegiance" type="SpawnAllegiance" />
+            <xs:attribute name="clan" type="SpawnNonEmptyString">
+              <xs:annotation><xs:documentation>A vanilla bandit clan, e.g. "clan:mountain_bandits". Default "clan:looters".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="template" type="SpawnNonEmptyString">
+              <xs:annotation><xs:documentation>The game's party template to roll troops from, e.g. "party_template:looters_template". Each stack weighs the middle of its min and max.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="strength" type="SpawnStrength">
+              <xs:annotation><xs:documentation>Men per man in the player's party at tier 1. Each tier above 1 adds a quarter. Default 1.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="min" type="SpawnSize">
+              <xs:annotation><xs:documentation>The fewest men the party spawns with. Required unless mode="remove".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="max" type="SpawnSize">
+              <xs:annotation><xs:documentation>The most men the party spawns with. Required unless mode="remove".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="behaviour" type="SpawnBehaviour">
+              <xs:annotation><xs:documentation>What the party does on the map. Required unless mode="remove".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="radius" type="SpawnRadius">
+              <xs:annotation><xs:documentation>Map units: how close the player comes before an ambush springs or a fleeing party runs. Default 4.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="distance" type="SpawnDistance">
+              <xs:annotation><xs:documentation>Map units from the point asked for (the player, for the console) to where the party appears. Default 3.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="lifetime" type="SpawnLifetime">
+              <xs:annotation><xs:documentation>Days before the party leaves the map if its owner hasn't ended it. Default 5.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="tracked" type="xs:boolean">
+              <xs:annotation><xs:documentation>true to track the party on the map, for quest-critical parties. Default false.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="setting" type="xs:string">
+              <xs:annotation><xs:documentation>The setting the spawn belongs to, e.g. "calradia", so overhauls can switch it off.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="artifact" type="xs:string">
+              <xs:annotation><xs:documentation>An artifact id (Artifacts files) the player takes when their party defeats this party.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="artifact_chance">
+              <xs:annotation><xs:documentation>The chance, 0 to 1, that defeating the party gives the artifact. Default 1.</xs:documentation></xs:annotation>
+              <xs:simpleType><xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:maxInclusive value="1"/></xs:restriction></xs:simpleType>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

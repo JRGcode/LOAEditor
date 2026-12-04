@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reward tables (C11): what a reward pick draws from. When a contract (and later an event or decision) pays
+  out, the player chooses one of three different rewards drawn from its table by weight. Amounts are rolled
+  when the pick is drawn. Band ids, skills and stats are checked then too; a reward the game can't give is
+  left out of that pick. mode="merge" adds rewards to an earlier table.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="RewardTableMode">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="replace">
+        <xs:annotation><xs:documentation>Add the table, or replace an earlier one with the same id. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="merge">
+        <xs:annotation><xs:documentation>Add these rewards to an earlier table with the same id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="remove">
+        <xs:annotation><xs:documentation>Remove an earlier table. Needs only the id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RewardKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="gold"><xs:annotation><xs:documentation>Gold, min to max (1 to 100000).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="prestige"><xs:annotation><xs:documentation>Prestige, min to max (1 to 10000), raised by prestige_gain bonuses.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="band"><xs:annotation><xs:documentation>A full band from the band template named by band. Never drawn while bands are switched off.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="bonus"><xs:annotation><xs:documentation>A timed bonus on the stat named by stat: value (flat, or a percent like 10%) for days. It shows in the stat's tooltip under the work's name.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="skill"><xs:annotation><xs:documentation>min to max skill levels (1 to 100) in the skill named by skill, or skill="any" for a random one. Through the game's HeroDeveloper, not a bonus.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="attribute"><xs:annotation><xs:documentation>min to max unspent attribute points (1 to 5).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="focus"><xs:annotation><xs:documentation>min to max unspent focus points (1 to 5).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="artifact"><xs:annotation><xs:documentation>The artifact named by artifact (C12). A unique one the player holds is never drawn, nor any while artifacts are switched off.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RewardWeight">
+    <xs:restriction base="xs:positiveInteger">
+      <xs:maxInclusive value="1000" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RewardBonusValue">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?%?" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RewardDays">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="1" />
+      <xs:maxInclusive value="365" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RewardSkill">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z][A-Za-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="Rewards">
+    <xs:annotation><xs:documentation>A file of reward tables.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="RewardTable" minOccurs="0" maxOccurs="unbounded">
+          <xs:annotation><xs:documentation>One weighted table, named by a contract tier's rewards attribute. At least one reward unless mode="remove"; at most 50.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Reward" minOccurs="0" maxOccurs="50">
+                <xs:annotation><xs:documentation>One reward the pick can draw. Which attributes it takes depends on kind.</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:attribute name="kind" type="RewardKind" use="required" />
+                  <xs:attribute name="weight" type="RewardWeight">
+                    <xs:annotation><xs:documentation>How often it is drawn against the table's other rewards. Default 1.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="min" type="xs:positiveInteger">
+                    <xs:annotation><xs:documentation>For gold, prestige, skill, attribute and focus: the amount, or the low end of a range. Required for those.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="max" type="xs:positiveInteger">
+                    <xs:annotation><xs:documentation>The high end of the range. Default min.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="band" type="ContentId">
+                    <xs:annotation><xs:documentation>For band: the band template id, e.g. loa:sturgian_warrior.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="artifact" type="ContentId">
+                    <xs:annotation><xs:documentation>For artifact: the artifact id, e.g. loa:wolf_helm.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="skill" type="RewardSkill">
+                    <xs:annotation><xs:documentation>For skill: the game's skill id, e.g. Throwing, or any.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="stat" type="xs:string">
+                    <xs:annotation><xs:documentation>For bonus: the stat key, e.g. party_speed.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="value" type="RewardBonusValue">
+                    <xs:annotation><xs:documentation>For bonus: its size, flat or a percent such as 10%. Not 0.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="days" type="RewardDays">
+                    <xs:annotation><xs:documentation>For bonus: how long it lasts, 1 to 365 days. Required for a bonus.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="RewardTableMode" />
+            <xs:attribute name="setting" type="xs:string">
+              <xs:annotation><xs:documentation>The setting the table belongs to, e.g. calradia, so overhauls can switch it off.</xs:documentation></xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

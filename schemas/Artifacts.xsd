@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Artifacts (C12): artifact types (a slot, a name word and the bonuses a generated artifact can roll),
+  artifacts (a type and a rarity, with a fixed name and bonuses for a unique one), and the name word
+  lists generated names are drawn from. Stats are the modifier service's stat keys. An unknown stat
+  loads with a warning and does nothing.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="ArtifactMode">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="replace">
+        <xs:annotation><xs:documentation>Add it, or replace an earlier one with the same id. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="merge">
+        <xs:annotation><xs:documentation>Name lists only: add these words to an earlier list with the same id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="remove">
+        <xs:annotation><xs:documentation>Remove an earlier one. Needs only the id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ArtifactSlot">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="helmet" />
+      <xs:enumeration value="armour" />
+      <xs:enumeration value="weapon" />
+      <xs:enumeration value="regalia" />
+      <xs:enumeration value="trinket" />
+      <xs:enumeration value="banner"><xs:annotation><xs:documentation>A camp slot, like war_table, reliquary and trophy_rack.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="war_table" />
+      <xs:enumeration value="reliquary" />
+      <xs:enumeration value="trophy_rack" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ArtifactRarity">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="common"><xs:annotation><xs:documentation>One roll at full size. The default.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="masterwork"><xs:annotation><xs:documentation>Two rolls, a little bigger.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="famed"><xs:annotation><xs:documentation>Three rolls, bigger, and daily Prestige while owned.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="illustrious"><xs:annotation><xs:documentation>Four rolls, biggest, and more daily Prestige while owned.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ArtifactModifierKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="percent"><xs:annotation><xs:documentation>A fraction: 0.10 is +10%. The default.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="flat"><xs:annotation><xs:documentation>Added to the stat before percentages.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ArtifactStatKey">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ArtifactArt">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ArtifactGameId">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_.\-]+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="ArtifactModifier">
+    <xs:attribute name="stat" type="ArtifactStatKey" use="required" />
+    <xs:attribute name="value" type="xs:float" use="required" />
+    <xs:attribute name="kind" type="ArtifactModifierKind" />
+  </xs:complexType>
+
+  <xs:element name="Artifacts">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="ArtifactType">
+          <xs:annotation><xs:documentation>A kind of artifact: its slot, the word that ends a generated name, and what it can roll.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Roll" minOccurs="0" maxOccurs="16">
+                <xs:annotation><xs:documentation>A bonus a generated artifact of this type can roll, between min and max, scaled by rarity.</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:attribute name="stat" type="ArtifactStatKey" use="required" />
+                  <xs:attribute name="min" type="xs:float" use="required" />
+                  <xs:attribute name="max" type="xs:float" />
+                  <xs:attribute name="kind" type="ArtifactModifierKind" />
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="IllustriousLore" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="adjective" type="xs:string" use="required" />
+                  <xs:attribute name="word" type="xs:string" use="required" />
+                  <xs:attribute name="text" type="xs:string" use="required" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="ArtifactMode" />
+            <xs:attribute name="slot" type="ArtifactSlot" />
+            <xs:attribute name="name" type="xs:string"><xs:annotation><xs:documentation>The type's name, e.g. "{=mypack_type_helm}Helm".</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="noun" type="xs:string"><xs:annotation><xs:documentation>The last word of a generated name. The name if left out.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="art" type="ArtifactArt"><xs:annotation><xs:documentation>The type's art, without .png. The screen shows &lt;art&gt;_&lt;rarity&gt; (e.g. helm_famed) for an artifact of that rarity, else this, else the default.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="value" type="xs:float"><xs:annotation><xs:documentation>What merchants pay for this type against the rarity's price: 1 (the default) for the usual, more for mail or a blade, less for a charm. Above 0, at most 100.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="illustriousDescription" type="xs:string" />
+            <xs:attribute name="setting" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Artifact">
+          <xs:annotation><xs:documentation>An artifact that can be given. With a name it is unique, with fixed bonuses; without one, each copy gets a generated name and rolled bonuses.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Modifier" type="ArtifactModifier" minOccurs="0" maxOccurs="8" />
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="ArtifactMode" />
+            <xs:attribute name="type" type="ContentId" />
+            <xs:attribute name="rarity" type="ArtifactRarity" />
+            <xs:attribute name="culture" type="xs:string"><xs:annotation><xs:documentation>The game's culture id, for a generated name's words. The player's culture if left out.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="name" type="xs:string" />
+            <xs:attribute name="description" type="xs:string" />
+            <xs:attribute name="story" type="xs:string"><xs:annotation><xs:documentation>A few lines of its past, shown on its story under when it was found. Use a {=id} text id.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="item" type="ArtifactGameId"><xs:annotation><xs:documentation>A game item put in the party's inventory when it is gained.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="art" type="ArtifactArt"><xs:annotation><xs:documentation>This artifact's own art, without .png, shown before its type's. Use it for a unique's portrait.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="setting" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="ArtifactCommission">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Dilemma" minOccurs="0" maxOccurs="10">
+                <xs:complexType>
+                  <xs:attribute name="event" type="ContentId" use="required" />
+                  <xs:attribute name="day" type="xs:positiveInteger" use="required" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="ArtifactMode" />
+            <xs:attribute name="type" type="ContentId" />
+            <xs:attribute name="target" type="ArtifactRarity" />
+            <xs:attribute name="destination" type="xs:string" />
+            <xs:attribute name="skill" type="xs:string" />
+            <xs:attribute name="cost" type="xs:positiveInteger" />
+            <xs:attribute name="premiumPerSkill" type="xs:nonNegativeInteger" />
+            <xs:attribute name="days" type="xs:positiveInteger" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="ArtifactNames">
+          <xs:annotation><xs:documentation>Words for generated names: a culture's adjective and middle words, or culture="any" for words any culture can use.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Word" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="text" type="xs:string" use="required" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="ArtifactMode" />
+            <xs:attribute name="culture" type="xs:string" />
+            <xs:attribute name="adjective" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

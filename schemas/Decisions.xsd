@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Decisions (C16): deliberate actions on the camp screen's Decisions tab, as in CK3. Each shows its
+  requirements, cost and effects before the player commits. A decision can start an event (start_event)
+  or a chain (start_chain, or a chain's <Entry type="decision">).
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:complexType name="Decision">
+    <xs:all>
+      <xs:element name="ShowIf" type="ConditionList" minOccurs="0">
+        <xs:annotation><xs:documentation>When the decision is listed at all.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ValidIf" type="ConditionList" minOccurs="0">
+        <xs:annotation><xs:documentation>When it can be taken. Failing ones show greyed out with the reason.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Effects" type="EffectList" minOccurs="0" />
+    </xs:all>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="title" type="xs:string" />
+    <xs:attribute name="text" type="xs:string" />
+    <xs:attribute name="category" type="xs:string">
+      <xs:annotation><xs:documentation>The heading it is listed under, e.g. "company", "camp", "story".</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="cooldownDays" type="xs:nonNegativeInteger" />
+    <xs:attribute name="icon" type="xs:string" />
+    <xs:attribute name="art" type="xs:string" />
+    <xs:attribute name="aiWeight" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>How keen NPC adventurers are to take it, 0 to 1000. 0 (the default) means only the player.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="setting" type="xs:string" />
+    <xs:attribute name="once" type="xs:boolean">
+      <xs:annotation><xs:documentation>true: taken at most once a campaign, then no longer listed. For hidden late-game decisions with permanent rewards (batch 2 note 5).</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:element name="Decisions">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Decision" type="Decision" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

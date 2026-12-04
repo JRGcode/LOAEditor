@@ -1,0 +1,12 @@
+# Your own work and settings (made on first run)
+packs/
+exports/
+.history/
+config.json
+
+# Local tooling
+.claude/
+node_modules/
+*.log
+Thumbs.db
+.DS_Store

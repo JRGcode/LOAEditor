@@ -1,0 +1,146 @@
+// Problems in content: against the schema, the modding guide's rules, and the rest of the content.
+import { S, plain, textId, lookup, settlementName, REF_ATTRS } from './core.js';
+import { checkValue, scriptAttrsFromDoc } from './xsd.js';
+import { declFor, childDecl } from './form.js';
+
+/** Schema problems in an element and below: [{ level, msg, el }]. */
+export function schemaProblems(el, decl, out = [], path = '') {
+  const where = path ? `${path} › ${el.nodeName}` : el.nodeName;
+  if (!decl) { out.push({ level: 'error', msg: `${where}: <${el.nodeName}> is not allowed here`, el }); return out; }
+  const t = decl.type;
+  for (const a of t.attrs) {
+    const v = el.getAttribute(a.name);
+    if (v == null) { if (a.required) out.push({ level: 'error', msg: `${where}: needs ${a.name}`, el }); continue; }
+    if (a.required && v === '') { out.push({ level: 'error', msg: `${where}: ${a.name} is empty`, el }); continue; }
+    for (const e of checkValue(v, a.type)) out.push({ level: 'error', msg: `${where} ${a.name}: ${e}`, el });
+  }
+  if (!t.anyAttribute) for (const a of el.attributes) if (!t.attrs.some((x) => x.name === a.name)) out.push({ level: 'warn', msg: `${where}: unknown attribute ${a.name}`, el });
+  if (el.nodeName === 'Condition' || el.nodeName === 'Effect') {
+    const typeAttr = t.attrs.find((a) => a.name === 'type');
+    const doc = typeAttr?.type.enums.find((e) => e.value === el.getAttribute('type'))?.doc;
+    for (const a of scriptAttrsFromDoc(doc)) if (!a.optional && !el.hasAttribute(a.name) && !/\bor\b/.test(doc || '')) out.push({ level: 'warn', msg: `${where} ${el.getAttribute('type')}: usually needs ${a.name}`, el });
+  }
+  const counts = {};
+  for (const c of el.children) {
+    counts[c.nodeName] = (counts[c.nodeName] || 0) + 1;
+    schemaProblems(c, childDecl(decl, c.nodeName), out, where);
+  }
+  for (const c of t.children) {
+    const n = counts[c.name] || 0;
+    if (n > c.max) out.push({ level: 'error', msg: `${where}: at most ${c.max} <${c.name}>`, el });
+    if (n < c.min) out.push({ level: 'error', msg: `${where}: needs <${c.name}>`, el });
+  }
+  return out;
+}
+
+const stages = (chain) => [...chain.querySelectorAll(':scope > Stage')];
+
+/** The guide's chain checklist, plus broken links between stages. */
+export function chainProblems(chain) {
+  const out = [];
+  const all = stages(chain);
+  const ids = all.map((s) => s.getAttribute('id'));
+  const push = (level, msg, stage) => out.push({ level, msg, stage });
+  if (!plain(chain.getAttribute('journalTitle'))) push('warn', 'The story has no title for the Stories tab.');
+  if (!all.length) push('error', 'The story has no stages.');
+  const starts = chain.querySelectorAll(':scope > Entry').length + (S.usedBy.get(chain.getAttribute('id')) || []).filter((u) => u.entry.el !== chain).length;
+  if (!starts) push('info', 'Nothing starts this story yet (add a way to start it, or use loa.start_chain to test).');
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  for (const d of new Set(dup)) push('error', `Two stages are called ${d}.`, d);
+  const reach = new Set();
+  const walk = (id) => {
+    if (reach.has(id)) return;
+    reach.add(id);
+    const st = all.find((s) => s.getAttribute('id') === id);
+    if (st) for (const c of st.children) if (c.getAttribute('next')) walk(c.getAttribute('next'));
+  };
+  if (ids[0]) walk(ids[0]);
+  let endings = 0;
+  for (const st of all) {
+    const id = st.getAttribute('id');
+    const obj = st.querySelector(':scope > Objective');
+    if (!obj) {
+      endings++;
+      if (!plain(st.getAttribute('text'))) push('warn', `Ending ${id} has no text saying how the story ends.`, id);
+    } else {
+      const type = obj.getAttribute('type');
+      if (!Number(st.getAttribute('days')) && type !== 'wait') push('warn', `Stage ${id} has no time limit, so a forgotten story never ends.`, id);
+      else if (type !== 'wait' && !st.querySelector(':scope > OnExpire')) push('warn', `Stage ${id} has a time limit but nothing for when it runs out.`, id);
+      if (!st.querySelector(':scope > OnSuccess') && !st.querySelector(':scope > Branch')) push('warn', `Stage ${id} goes nowhere when its objective is done.`, id);
+      const need = { travel_to: ['settlement'], talk_to: ['scope', 'event'], defeat_party: ['spawn'], event: ['event'], wait: ['days'] }[type] || [];
+      for (const a of need) if (!obj.getAttribute(a)) push('error', `Stage ${id}: the objective needs ${a === 'event' ? 'a scene' : a}.`, id);
+      if (!plain(obj.getAttribute('text'))) push('info', `Stage ${id}: the objective has no line for the Stories tab.`, id);
+      const ev = obj.getAttribute('event') && lookup(obj.getAttribute('event'));
+      if (obj.getAttribute('event') && !ev) push('error', `Stage ${id}: no scene called ${obj.getAttribute('event')}.`, id);
+      if (ev) {
+        if (ev.el.getAttribute('trigger') !== 'followup') push('warn', `Stage ${id}: the scene ${ev.id} is a random event; story scenes use trigger="followup".`, id);
+        const opts = [...ev.el.querySelectorAll(':scope > Option')].map((o) => o.getAttribute('id'));
+        for (const b of st.querySelectorAll(':scope > Branch')) if (!opts.includes(b.getAttribute('option'))) push('error', `Stage ${id}: branch on "${b.getAttribute('option')}", which the scene has no option for.`, id);
+        const optEls = [...ev.el.querySelectorAll(':scope > Option')];
+        if (optEls.length && optEls.every((o) => o.querySelector(':scope > ValidIf') || o.querySelector(':scope > ShowIf'))) push('warn', `Stage ${id}: every option of ${ev.id} has conditions; give one that is open to everyone, or the story can stall.`, id);
+      }
+      if (obj.getAttribute('scope') && !chain.querySelector(`:scope > SaveScope[name="${obj.getAttribute('scope')}"]`)) push('error', `Stage ${id}: no character called ${obj.getAttribute('scope')}.`, id);
+      if (obj.getAttribute('spawn')) {
+        const sp = lookup(obj.getAttribute('spawn'));
+        if (!sp) push('error', `Stage ${id}: no map party called ${obj.getAttribute('spawn')}.`, id);
+        else if (!sp.el.getAttribute('lifetime')) push('warn', `Stage ${id}: the party ${sp.id} has no lifetime.`, id);
+      }
+    }
+    for (const c of st.children) {
+      const next = c.getAttribute('next');
+      if (next && !ids.includes(next)) push('error', `Stage ${id}: goes to "${next}", which is not a stage.`, id);
+    }
+    if (!reach.has(id)) push('warn', `Stage ${id} can never be reached.`, id);
+  }
+  if (all.length && !endings) push('warn', 'The story has no ending stage (a stage with no objective).');
+  return out;
+}
+
+/** Guide rules for events. */
+export function eventProblems(el) {
+  const out = [];
+  const trig = el.getAttribute('trigger') || 'daily';
+  if (trig !== 'followup') {
+    if (!el.getAttribute('weight')) out.push({ level: 'info', msg: 'A random event without a weight uses the default.' });
+    if (!el.getAttribute('cooldownDays') && !el.getAttribute('category')) out.push({ level: 'warn', msg: 'A random event with no cooldown or category can repeat often.' });
+  }
+  const opts = [...el.querySelectorAll(':scope > Option')];
+  if (!opts.length) out.push({ level: 'error', msg: 'An event needs at least one option.' });
+  if (opts.length && opts.every((o) => o.querySelector(':scope > ValidIf') || o.querySelector(':scope > ShowIf'))) out.push({ level: 'warn', msg: 'Every option has conditions: give one that is open to everyone.' });
+  for (const o of opts) if (opts.length > 1 && !o.getAttribute('tooltip') && (o.querySelector(':scope > Effects') || o.querySelector(':scope > Check'))) out.push({ level: 'info', msg: `Option ${o.getAttribute('id')} has effects but no tooltip saying what it does.` });
+  return out;
+}
+
+/** Everything wrong with a pack: [{ level, msg, entry?, file? }]. */
+export function checkPack(src) {
+  const out = [];
+  for (const f of src.files) if (f.error) out.push({ level: 'error', msg: `${f.path}: not valid XML: ${f.error}`, file: f });
+  const mine = S.entries.filter((e) => e.source === src);
+  const seen = new Map();
+  for (const e of mine) {
+    const add = (p) => out.push({ ...p, entry: e });
+    if (e.id) {
+      if (seen.has(e.id + e.list)) add({ level: 'error', msg: `Two entries have the id ${e.id}.` });
+      seen.set(e.id + e.list, e);
+      const ns = e.id.split(':')[0];
+      const overrides = (S.byId.get(e.id) || []).some((x) => x.source.readonly);
+      if (ns !== src.packId && !overrides) add({ level: 'warn', msg: `${e.id} is not in the pack's namespace (${src.packId}:).` });
+    }
+    const decl = declFor(e);
+    for (const p of schemaProblems(e.el, decl)) add(p);
+    if (e.list === 'Events/Event') for (const p of eventProblems(e.el)) add(p);
+    if (e.list === 'Chains/Chain') for (const p of chainProblems(e.el)) add(p);
+    for (const node of [e.el, ...e.el.querySelectorAll('*')]) {
+      for (const a of node.attributes) {
+        if (node === e.el && a.name === 'id') continue;
+        if (REF_ATTRS[a.name] && a.value.includes(':') && !a.value.startsWith('{=') && !S.byId.has(a.value) && !(node.nodeName === 'Condition' && a.name === 'chain')) {
+          add({ level: 'error', msg: `${node.nodeName} ${a.name}="${a.value}": nothing has that id.` });
+        }
+        if (a.name === 'settlement' && /^(town|castle):/.test(a.value) && S.raw?.game?.settlements.length && !settlementName(a.value)) add({ level: 'warn', msg: `${node.nodeName}: no settlement ${a.value} in the game.` });
+      }
+    }
+  }
+  return out;
+}
+
+export { textId };

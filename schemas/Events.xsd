@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Events (C15): pop-ups in the style of CK3's, with a title, text, art, the characters involved and options.
+  An option may roll a skill check, and its odds show on the button. Random events (any trigger but followup)
+  need a weight and a cooldown so they can't repeat often. Categories share a cooldown across their events.
+  Text uses {=id} strings; {PLAYER} is the player and each scope is its name in capitals, so scope "deserter"
+  is {DESERTER}. The loader is the real check: it reports bad scopes, traits and skills with file and line.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="EventTrigger">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="daily"><xs:annotation><xs:documentation>Rolled each day.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="settlement_entered"><xs:annotation><xs:documentation>Rolled when the player enters a settlement. Its "town" settlement scope is that settlement.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="battle_won"><xs:annotation><xs:documentation>Rolled after a battle the player's side won.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="battle_lost"><xs:annotation><xs:documentation>Rolled after a battle the player's side lost.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="contract_finished"><xs:annotation><xs:documentation>Rolled when a contract ends.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="provisions_low"><xs:annotation><xs:documentation>Rolled once when provisions fall to three days or fewer.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="followup"><xs:annotation><xs:documentation>Never rolled: only start_event, a decision or a chain shows it.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="HeroPick">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="companion"><xs:annotation><xs:documentation>One of the player's companions.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="notable_here"><xs:annotation><xs:documentation>A notable of the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="lord_here"><xs:annotation><xs:documentation>A lord in the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="random_lord"><xs:annotation><xs:documentation>Any living adult lord.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="random_notable"><xs:annotation><xs:documentation>Any living adult notable.</xs:documentation></xs:annotation></xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ScopeName">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="EventCheck">
+    <xs:annotation><xs:documentation>A skill check. Chance = 50 + (skill - difficulty) / 2, moved by the option's trait tags, kept between 5% and 95%.</xs:documentation></xs:annotation>
+    <xs:attribute name="skill" type="xs:string" use="required">
+      <xs:annotation><xs:documentation>The game's skill id, e.g. Charm, Athletics, Leadership.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="difficulty" type="xs:nonNegativeInteger" use="required">
+      <xs:annotation><xs:documentation>The skill level that gives even odds, 0 to 400.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="target" type="ScopeName">
+      <xs:annotation><xs:documentation>A scope whose traits also move the odds, the other way round.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="subject" type="ScopeName">
+      <xs:annotation><xs:documentation>Hero scope whose skill is rolled. Defaults to the player.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="traitStep" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Percent per trait level, 0 to 25. 10 by default. The total from traits is capped at 25 either way.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="EventOption">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="ShowIf" type="ConditionList" minOccurs="0" />
+      <xs:element name="ValidIf" type="ConditionList" minOccurs="0" />
+      <xs:element name="Check" type="EventCheck" minOccurs="0" />
+      <xs:element name="Effects" type="EffectList" minOccurs="0" />
+      <xs:element name="OnFailure" type="EffectList" minOccurs="0" />
+      <xs:element name="Pose" type="CharacterPose" minOccurs="0" />
+    </xs:choice>
+    <xs:attribute name="id" type="ScopeName" use="required" />
+    <xs:attribute name="text" type="xs:string" use="required" />
+    <xs:attribute name="tooltip" type="xs:string" />
+    <xs:attribute name="resultText" type="xs:string">
+      <xs:annotation><xs:documentation>Shown after choosing, or after a passed check.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="failText" type="xs:string">
+      <xs:annotation><xs:documentation>Shown after a failed check.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="trait" type="xs:string">
+      <xs:annotation><xs:documentation>Trait tags, space-separated, with "-" for the other end: "mercy -calculating". They move the check's odds and get traitXp.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="traitXp" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Trait XP for each tag when chosen, up to 500.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="EventScope">
+    <xs:complexContent>
+      <xs:extension base="ConditionList">
+        <xs:attribute name="name" type="ScopeName" use="required" />
+        <xs:attribute name="pick" type="HeroPick" use="required" />
+        <xs:attribute name="optional" type="xs:boolean">
+          <xs:annotation><xs:documentation>True lets the event fire with no hero found. False by default: no hero, no event.</xs:documentation></xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="Event">
+    <xs:sequence>
+      <xs:element name="ShowIf" type="ConditionList" minOccurs="0" />
+      <xs:element name="Scope" type="EventScope" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="Pose" type="CharacterPose" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="Option" type="EventOption" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="trigger" type="EventTrigger" />
+    <xs:attribute name="category" type="ContentId" />
+    <xs:attribute name="weight" type="xs:nonNegativeInteger" />
+    <xs:attribute name="cooldownDays" type="xs:nonNegativeInteger" />
+    <xs:attribute name="title" type="xs:string" />
+    <xs:attribute name="text" type="xs:string" />
+    <xs:attribute name="art" type="xs:string">
+      <xs:annotation><xs:documentation>The picture behind the characters, 760x760, e.g. "MyPack/Art/ford". A default is used if left out.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="icon" type="xs:string" />
+    <xs:attribute name="actor" type="ScopeName">
+      <xs:annotation><xs:documentation>The scope shown opposite the player in the window.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="setting" type="xs:string" />
+  </xs:complexType>
+
+  <xs:complexType name="EventCategory">
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="name" type="xs:string" />
+    <xs:attribute name="cooldownDays" type="xs:nonNegativeInteger" />
+  </xs:complexType>
+
+  <xs:element name="Events">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Category" type="EventCategory" />
+        <xs:element name="Event" type="Event" />
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

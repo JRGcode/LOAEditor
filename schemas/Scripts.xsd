@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Scripted conditions and effects: named blocks any content can reuse with
+  <Condition type="scripted" id=".."/> or <Effect type="scripted" id=".."/>.
+  mode="merge" adds conditions (all must hold) or effects (run after the existing ones).
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:element name="Scripts">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="ScriptedCondition">
+          <xs:annotation><xs:documentation>Conditions that must all hold.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:complexContent>
+              <xs:extension base="ConditionList">
+                <xs:attribute name="id" type="ContentId" use="required" />
+                <xs:attribute name="mode" type="ContentMode" />
+              </xs:extension>
+            </xs:complexContent>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="ScriptedEffect">
+          <xs:annotation><xs:documentation>Effects, applied in order.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:complexContent>
+              <xs:extension base="EffectList">
+                <xs:attribute name="id" type="ContentId" use="required" />
+                <xs:attribute name="mode" type="ContentMode" />
+              </xs:extension>
+            </xs:complexContent>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

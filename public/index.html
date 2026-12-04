@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LOA Editor</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+</head>
+<body>
+  <header id="top">
+    <a href="#/" class="logo">⚔️ <b>LOA Editor</b></a>
+    <label class="packsel" title="New content goes into this pack">📦 <select id="pack"></select></label>
+    <input id="search" type="search" placeholder="Search everything…">
+    <div class="spacer"></div>
+    <button id="newStory" class="accent">📜 New story</button>
+    <button id="save" disabled>💾 Saved</button>
+    <button id="check" title="Check the pack for problems">✔ Check</button>
+    <button id="package" title="Package the pack, or part of it, as a mod to share">📦 Package</button>
+    <button id="guide" title="LOA's modding guide">📖 Guide</button>
+    <details class="menu"><summary title="Settings">⚙️</summary>
+      <div class="menu-body">
+        <button id="settings">📁 Folders…</button>
+        <button id="reload">⟳ Reload from disk</button>
+        <label class="cb"><input type="checkbox" id="textIds"> Add text ids when saving</label>
+      </div>
+    </details>
+  </header>
+  <div id="layout">
+    <nav id="nav"></nav>
+    <main id="main"><div class="empty">Loading…</div></main>
+  </div>
+  <div id="toasts"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

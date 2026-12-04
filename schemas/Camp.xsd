@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The camp: upgrades the company builds with gold and days, and the company purposes it can choose.
+  Each <Tier> lists the upgrade's whole effect at that tier; it replaces the tier before rather than adding
+  to it. An upgrade or purpose can't be merged: replace it whole, or remove it with mode="remove".
+  Stats are the modifier service's stat keys (party_speed, roster_capacity, provisions_use and so on). An
+  unknown stat loads with a warning and does nothing.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:simpleType name="CampMode">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="replace">
+        <xs:annotation><xs:documentation>Add it, or replace an earlier one with the same id. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="remove">
+        <xs:annotation><xs:documentation>Remove an earlier one. Needs only the id.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="CampModifierKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="percent">
+        <xs:annotation><xs:documentation>A fraction: 0.10 is +10%, -0.15 is 15% less. The default.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="flat">
+        <xs:annotation><xs:documentation>Added to the stat before percentages, e.g. +1 band.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="CampStatKey">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="CampGold">
+    <xs:restriction base="xs:int">
+      <xs:minInclusive value="0" />
+      <xs:maxInclusive value="1000000" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="CampDays">
+    <xs:restriction base="xs:int">
+      <xs:minInclusive value="0" />
+      <xs:maxInclusive value="365" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="CampModifier">
+    <xs:attribute name="stat" type="CampStatKey" use="required">
+      <xs:annotation><xs:documentation>The stat key, e.g. "provisions_capacity".</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="value" type="xs:float" use="required" />
+    <xs:attribute name="kind" type="CampModifierKind" />
+  </xs:complexType>
+
+  <xs:complexType name="CampOfficerModifier">
+    <xs:annotation><xs:documentation>An officer post's bonus: min at aptitude 0, max at aptitude 100, straight between.</xs:documentation></xs:annotation>
+    <xs:attribute name="stat" type="CampStatKey" use="required" />
+    <xs:attribute name="min" type="xs:float" use="required" />
+    <xs:attribute name="max" type="xs:float" use="required" />
+    <xs:attribute name="kind" type="CampModifierKind" />
+  </xs:complexType>
+
+  <xs:simpleType name="CampArt">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="Camp">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Upgrade">
+          <xs:annotation><xs:documentation>A camp upgrade, built one tier at a time.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Tier" minOccurs="0" maxOccurs="5">
+                <xs:annotation><xs:documentation>One tier: its gold price, its building time in days, and the upgrade's whole effect once built. At least one unless mode="remove".</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="Modifier" type="CampModifier" minOccurs="0" maxOccurs="unbounded" />
+                  </xs:sequence>
+                  <xs:attribute name="gold" type="CampGold" use="required" />
+                  <xs:attribute name="days" type="CampDays" use="required" />
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="Attachment" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation><xs:documentation>A one-level add-on to this building, with its own price, build time and bonus. The building's tier is how many it holds at once. Not on the central building.</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="Modifier" type="CampModifier" minOccurs="0" maxOccurs="unbounded" />
+                  </xs:sequence>
+                  <xs:attribute name="id" type="ContentId" use="required" />
+                  <xs:attribute name="name" type="xs:string" />
+                  <xs:attribute name="description" type="xs:string" />
+                  <xs:attribute name="gold" type="CampGold" use="required" />
+                  <xs:attribute name="days" type="CampDays" use="required" />
+                  <xs:attribute name="purpose" type="ContentId">
+                    <xs:annotation><xs:documentation>The purpose it needs. It can only be built under that purpose, and its bonus (and any post it opens) stops under another.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="officer" type="ContentId">
+                    <xs:annotation><xs:documentation>The officer post it opens.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="order" type="xs:int" />
+                  <xs:attribute name="art" type="CampArt">
+                    <xs:annotation><xs:documentation>Its icon, a 96 x 96 PNG under the Modules folder without .png.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="CampMode" />
+            <xs:attribute name="name" type="xs:string">
+              <xs:annotation><xs:documentation>Display name with a text id, e.g. "{=mypack_camp_wagons}Wagons".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="description" type="xs:string" />
+            <xs:attribute name="order" type="xs:int">
+              <xs:annotation><xs:documentation>Where it sits in the camp's list: lower first, then by id. Default 100.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="setting" type="xs:string" />
+            <xs:attribute name="central" type="xs:boolean">
+              <xs:annotation><xs:documentation>true for the camp's central building. It takes no slot, and its tiers give the building slots (stat camp_slots, flat) the others need. A camp with no central building has no slot limit.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="art">
+              <xs:annotation><xs:documentation>The camp screen's art: a path under the game's Modules folder without ".png", e.g. "MyMod/GUI/Art/wagons". The screen also looks for "wagons_building.png" while it is being built.</xs:documentation></xs:annotation>
+              <xs:simpleType>
+                <xs:restriction base="xs:string">
+                  <xs:pattern value="[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)+" />
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="CultureNames">
+          <xs:annotation><xs:documentation>Words for the company's first name by culture, "The {first} {second}". A company with no name yet takes one from its leader's culture, or from culture="any" when the culture has no words. A purpose's themed name replaces it later unless the player names the company.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="NameWord" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="part" use="required">
+                    <xs:simpleType>
+                      <xs:restriction base="xs:string">
+                        <xs:enumeration value="first" />
+                        <xs:enumeration value="second" />
+                      </xs:restriction>
+                    </xs:simpleType>
+                  </xs:attribute>
+                  <xs:attribute name="text" type="xs:string" use="required" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="CampMode" />
+            <xs:attribute name="culture" type="xs:string">
+              <xs:annotation><xs:documentation>The game's culture id, such as "sturgia", or "any". Needed unless mode="remove".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="setting" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Purpose">
+          <xs:annotation><xs:documentation>A company purpose: a standing bonus and the contracts it favours. Its NameWord lines give a themed company name when the purpose is chosen and the player hasn't named the company.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Modifier" type="CampModifier" minOccurs="0" maxOccurs="unbounded" />
+              <xs:element name="NameWord" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation><xs:documentation>A word for a themed company name, "The {first} {second}", such as "The Royal Banner". One of each part is picked at random. A purpose needs words in both parts, or it gives no names.</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:attribute name="part" use="required">
+                    <xs:simpleType>
+                      <xs:restriction base="xs:string">
+                        <xs:enumeration value="first" />
+                        <xs:enumeration value="second" />
+                      </xs:restriction>
+                    </xs:simpleType>
+                  </xs:attribute>
+                  <xs:attribute name="text" type="xs:string" use="required">
+                    <xs:annotation><xs:documentation>The word, with a text id, e.g. "{=mypack_name_royal}Royal".</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="CampMode" />
+            <xs:attribute name="name" type="xs:string" />
+            <xs:attribute name="description" type="xs:string" />
+            <xs:attribute name="contracts" type="xs:string">
+              <xs:annotation><xs:documentation>The contracts it favours, as text for the tooltip.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="upcoming" type="xs:boolean">
+              <xs:annotation><xs:documentation>true if its bonus comes with a later system (contracts); the tooltip says so.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="art" type="xs:string">
+              <xs:annotation><xs:documentation>Its icon on the camp screen, a 96 x 96 PNG: a path under the Modules folder without .png, module id first, such as "MyMod/GUI/Art/mercenary". Left out, the purpose shows a plain default icon.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="order" type="xs:int" />
+            <xs:attribute name="setting" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Officer">
+          <xs:annotation><xs:documentation>An officer post a hero in the party can fill. Its bonus scales with the hero's aptitude: 1 point per 5 in the main skill (up to 60), 1 per 10 in the second skill (up to 20), and 5 per level of each trait (up to 20 either way), 0 to 100 in all.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Modifier" type="CampOfficerModifier" minOccurs="0" maxOccurs="unbounded" />
+            </xs:sequence>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="CampMode" />
+            <xs:attribute name="name" type="xs:string" />
+            <xs:attribute name="description" type="xs:string" />
+            <xs:attribute name="skill" type="xs:string">
+              <xs:annotation><xs:documentation>The main skill, the game's id: OneHanded, TwoHanded, Polearm, Bow, Crossbow, Throwing, Riding, Athletics, Crafting, Tactics, Scouting, Roguery, Charm, Trade, Leadership, Steward, Medicine or Engineering. Needed unless mode="remove".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="second_skill" type="xs:string" />
+            <xs:attribute name="messenger" type="xs:boolean" />
+            <xs:attribute name="traits" type="xs:string">
+              <xs:annotation><xs:documentation>Comma-separated traits that count: Mercy, Valor, Honor, Generosity, Calculating. A "-" in front makes one count against the post.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="upgrade" type="ContentId">
+              <xs:annotation><xs:documentation>A building whose tier opens the post. A post that no attachment and no building opens is always open.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="tier">
+              <xs:annotation><xs:documentation>The tier of upgrade that opens it. Default 1.</xs:documentation></xs:annotation>
+              <xs:simpleType>
+                <xs:restriction base="xs:int">
+                  <xs:minInclusive value="1" />
+                  <xs:maxInclusive value="5" />
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <xs:attribute name="order" type="xs:int" />
+            <xs:attribute name="art" type="CampArt" />
+            <xs:attribute name="setting" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Easy artifacts (testing notes batch 4 note 4): the short way to add unique artifacts. Each <Artifact> is a
+  named unique, the same as one in an <Artifacts> file. Its id is made from the pack's id and its name, and
+  plain text is given a text id, so a modder only writes the name, the slot, the words and the bonuses.
+  A bonus value is "+8" (added to the stat) or "+4%" (a percentage).
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:simpleType name="EasySlot">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="helmet" />
+      <xs:enumeration value="helm" />
+      <xs:enumeration value="armour" />
+      <xs:enumeration value="armor" />
+      <xs:enumeration value="weapon" />
+      <xs:enumeration value="regalia" />
+      <xs:enumeration value="trinket" />
+      <xs:enumeration value="banner"><xs:annotation><xs:documentation>A camp slot, like war_table, reliquary and trophy_rack.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="war_table" />
+      <xs:enumeration value="reliquary" />
+      <xs:enumeration value="trophy_rack" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EasyRarity">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="common" />
+      <xs:enumeration value="masterwork" />
+      <xs:enumeration value="famed"><xs:annotation><xs:documentation>The default.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="illustrious" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EasyId">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*:[a-z0-9_]+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EasyStat">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EasyValue">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[+\-]?[0-9]+(\.[0-9]+)?%?" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EasyArt">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EasyGameId">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_.\-]+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="EasyArtifacts">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Artifact" minOccurs="0" maxOccurs="unbounded">
+          <xs:annotation><xs:documentation>A unique artifact. Give it a name and a slot (or a type); everything else is optional.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Bonus" minOccurs="0" maxOccurs="12">
+                <xs:annotation><xs:documentation>A bonus while it is equipped. value="+8" adds 8 to the stat; value="+4%" raises it by 4%.</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:attribute name="stat" type="EasyStat" use="required" />
+                  <xs:attribute name="value" type="EasyValue" use="required" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="name" type="xs:string" use="required" />
+            <xs:attribute name="slot" type="EasySlot"><xs:annotation><xs:documentation>Where it is worn or kept. Needed unless type is given.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="type" type="EasyId"><xs:annotation><xs:documentation>An artifact type's id, in place of slot, for a pack's own type.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="id" type="EasyId"><xs:annotation><xs:documentation>Its id. Made from the pack's id and the name when left out. Set it if the name may change after release.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="rarity" type="EasyRarity" />
+            <xs:attribute name="culture" type="xs:string" />
+            <xs:attribute name="description" type="xs:string" />
+            <xs:attribute name="story" type="xs:string"><xs:annotation><xs:documentation>A few lines of its past, shown on its story under when it was found.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="art" type="EasyArt"><xs:annotation><xs:documentation>Its own picture, a path under the Modules folder without .png. Its slot's picture when left out.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="item" type="EasyGameId"><xs:annotation><xs:documentation>A game item put in the party's inventory when it is gained.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="setting" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
