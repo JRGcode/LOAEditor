@@ -67,8 +67,11 @@ export function chainProblems(chain) {
       if (!Number(st.getAttribute('days')) && type !== 'wait') push('warn', `Stage ${id} has no time limit, so a forgotten story never ends.`, id);
       else if (type !== 'wait' && !st.querySelector(':scope > OnExpire')) push('warn', `Stage ${id} has a time limit but nothing for when it runs out.`, id);
       if (!st.querySelector(':scope > OnSuccess') && !st.querySelector(':scope > Branch')) push('warn', `Stage ${id} goes nowhere when its objective is done.`, id);
-      const need = { travel_to: ['settlement'], talk_to: ['scope', 'event'], defeat_party: ['spawn'], event: ['event'], wait: ['days'] }[type] || [];
+      const need = { talk_to: ['scope', 'event'], defeat_party: ['spawn'], event: ['event'], wait: ['days'] }[type] || [];
       for (const a of need) if (!obj.getAttribute(a)) push('error', `Stage ${id}: the objective needs ${a === 'event' ? 'a scene' : a}.`, id);
+      if (type === 'travel_to' && !obj.getAttribute('settlement') === !obj.getAttribute('scope')) push('error', `Stage ${id}: the objective needs either a settlement or a place the story keeps (scope).`, id);
+      const placeScope = obj.getAttribute('settlement') && chain.querySelector(`:scope > SaveScope[name="${obj.getAttribute('settlement')}"][settlement]`);
+      if (placeScope) push('error', `Stage ${id}: settlement="${obj.getAttribute('settlement')}" is the name of a place the story keeps; use scope="${obj.getAttribute('settlement')}" instead.`, id);
       if (!plain(obj.getAttribute('text'))) push('info', `Stage ${id}: the objective has no line for the Stories tab.`, id);
       const ev = obj.getAttribute('event') && lookup(obj.getAttribute('event'));
       if (obj.getAttribute('event') && !ev) push('error', `Stage ${id}: no scene called ${obj.getAttribute('event')}.`, id);
@@ -96,6 +99,27 @@ export function chainProblems(chain) {
   return out;
 }
 
+/** Rules for starts: their companions. The mod rejects the same mistakes when it loads the start. */
+export function startProblems(el) {
+  const out = [];
+  const companions = [...el.querySelectorAll(':scope > Companion')];
+  if (companions.length > 4) out.push({ level: 'error', msg: `A start can begin with at most 4 companions; this one has ${companions.length}.` });
+  const scopes = companions.map((c) => c.getAttribute('scope'));
+  for (const d of new Set(scopes.filter((s, i) => s && scopes.indexOf(s) !== i))) out.push({ level: 'error', msg: `Two companions use the scope ${d}.` });
+  const id = el.getAttribute('id');
+  const chains = S.entries.filter((e) => e.list === 'Chains/Chain' && [...e.el.querySelectorAll(':scope > Entry')].some((en) => en.getAttribute('type') === 'start' && en.getAttribute('start') === id));
+  const intro = el.querySelector(':scope > Intro')?.getAttribute('event');
+  const introEl = intro && lookup(intro)?.el;
+  for (const c of companions) {
+    const scope = c.getAttribute('scope');
+    if (!scope) continue;
+    const named = chains.some((ch) => ch.el.querySelector(`:scope > SaveScope[name="${scope}"]`))
+      || (introEl && (introEl.querySelector(`:scope > Scope[name="${scope}"]`) || new RegExp(`\\{${scope.toUpperCase()}[}.]`).test(introEl.outerHTML)));
+    if (!named) out.push({ level: 'info', msg: `Companion ${plain(c.getAttribute('name')) || scope}: no story this start begins, nor its intro, names the scope ${scope}, so nothing can refer to them.` });
+  }
+  return out;
+}
+
 /** Guide rules for events. */
 export function eventProblems(el) {
   const out = [];
@@ -107,7 +131,7 @@ export function eventProblems(el) {
   const opts = [...el.querySelectorAll(':scope > Option')];
   if (!opts.length) out.push({ level: 'error', msg: 'An event needs at least one option.' });
   if (opts.length && opts.every((o) => o.querySelector(':scope > ValidIf') || o.querySelector(':scope > ShowIf'))) out.push({ level: 'warn', msg: 'Every option has conditions: give one that is open to everyone.' });
-  for (const o of opts) if (opts.length > 1 && !o.getAttribute('tooltip') && (o.querySelector(':scope > Effects') || o.querySelector(':scope > Check'))) out.push({ level: 'info', msg: `Option ${o.getAttribute('id')} has effects but no tooltip saying what it does.` });
+  for (const o of opts) if (opts.length > 1 && !o.getAttribute('tooltip') && (o.querySelector(':scope > Effects') || o.querySelector(':scope > Check'))) out.push({ level: 'info', msg: `Option ${o.getAttribute('id')} has no tooltip of its own. LOA lists its effects and odds anyway; write one only to add what they don't say.` });
   return out;
 }
 
@@ -130,11 +154,13 @@ export function checkPack(src) {
     for (const p of schemaProblems(e.el, decl)) add(p);
     if (e.list === 'Events/Event') for (const p of eventProblems(e.el)) add(p);
     if (e.list === 'Chains/Chain') for (const p of chainProblems(e.el)) add(p);
+    if (e.list === 'Starts/Start') for (const p of startProblems(e.el)) add(p);
     for (const node of [e.el, ...e.el.querySelectorAll('*')]) {
       for (const a of node.attributes) {
         if (node === e.el && a.name === 'id') continue;
-        if (REF_ATTRS[a.name] && a.value.includes(':') && !a.value.startsWith('{=') && !S.byId.has(a.value) && !(node.nodeName === 'Condition' && a.name === 'chain')) {
-          add({ level: 'error', msg: `${node.nodeName} ${a.name}="${a.value}": nothing has that id.` });
+        if (REF_ATTRS[a.name] && a.value.includes(':') && !a.value.startsWith('{=') && !(node.nodeName === 'Condition' && a.name === 'chain')) {
+          // some attributes (artifacts, purposes) hold several ids
+          for (const v of a.value.split(/\s+/)) if (v.includes(':') && !S.byId.has(v)) add({ level: 'error', msg: `${node.nodeName} ${a.name}="${v}": nothing has that id.` });
         }
         if (a.name === 'settlement' && /^(town|castle):/.test(a.value) && S.raw?.game?.settlements.length && !settlementName(a.value)) add({ level: 'warn', msg: `${node.nodeName}: no settlement ${a.value} in the game.` });
       }

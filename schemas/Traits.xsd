@@ -71,11 +71,34 @@
     </xs:attribute>
   </xs:complexType>
 
+  <xs:complexType name="LeveledTraitLevel">
+    <xs:sequence>
+      <xs:element name="Modifier" type="TraitModifier" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="xp" type="xs:positiveInteger" use="required" />
+  </xs:complexType>
+
+  <xs:complexType name="LeveledTrait">
+    <xs:sequence>
+      <xs:element name="Level" type="LeveledTraitLevel" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="name" type="xs:string" />
+    <xs:attribute name="text" type="xs:string" />
+    <xs:attribute name="art" type="xs:string" />
+    <xs:attribute name="fallbackArt" type="xs:string" />
+    <xs:attribute name="contractTypes" type="xs:string" />
+    <xs:attribute name="contractsPerAward" type="xs:positiveInteger" />
+    <xs:attribute name="contractXp" type="xs:positiveInteger" />
+  </xs:complexType>
+
   <xs:element name="Traits">
     <xs:complexType>
-      <xs:sequence>
-        <xs:element name="Trait" type="TraitBonus" minOccurs="0" maxOccurs="unbounded" />
-      </xs:sequence>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Trait" type="TraitBonus" />
+        <xs:element name="LeveledTrait" type="LeveledTrait" />
+      </xs:choice>
     </xs:complexType>
   </xs:element>
 </xs:schema>

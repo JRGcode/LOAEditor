@@ -24,6 +24,8 @@
   <xs:simpleType name="HeroPick">
     <xs:restriction base="xs:string">
       <xs:enumeration value="companion"><xs:annotation><xs:documentation>One of the player's companions.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="party_companion"><xs:annotation><xs:documentation>A companion travelling in the player's party and not wounded. A start's companion fills a scope of its own name instead.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="wanderer_here"><xs:annotation><xs:documentation>A wanderer with no clan in the town in play.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="notable_here"><xs:annotation><xs:documentation>A notable of the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="lord_here"><xs:annotation><xs:documentation>A lord in the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="random_lord"><xs:annotation><xs:documentation>Any living adult lord.</xs:documentation></xs:annotation></xs:enumeration>
@@ -50,6 +52,9 @@
     </xs:attribute>
     <xs:attribute name="subject" type="ScopeName">
       <xs:annotation><xs:documentation>Hero scope whose skill is rolled. Defaults to the player.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="opponent" type="ScopeName">
+      <xs:annotation><xs:documentation>Uses this hero's strongest listed skill, with difficulty as the floor. The skill attribute can list multiple skills separated by spaces.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="traitStep" type="xs:nonNegativeInteger">
       <xs:annotation><xs:documentation>Percent per trait level, 0 to 25. 10 by default. The total from traits is capped at 25 either way.</xs:documentation></xs:annotation>
@@ -112,11 +117,24 @@
     <xs:attribute name="art" type="xs:string">
       <xs:annotation><xs:documentation>The picture behind the characters, 760x760, e.g. "MyPack/Art/ford". A default is used if left out.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="fallbackArt" type="xs:string">
+      <xs:annotation><xs:documentation>Optional second background path to try before the default.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="icon" type="xs:string" />
     <xs:attribute name="actor" type="ScopeName">
       <xs:annotation><xs:documentation>The scope shown opposite the player in the window.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="setting" type="xs:string" />
+    <xs:attribute name="figures">
+      <xs:annotation><xs:documentation>Batch 6: when the 3D player and actor stand in front of the art. auto (default): only in front of the default art, or when the event has an actor. player: always, so the player's character shows; art for it should leave the left third clear. none: never.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="auto" />
+          <xs:enumeration value="player" />
+          <xs:enumeration value="none" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
 
   <xs:complexType name="EventCategory">

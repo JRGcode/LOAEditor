@@ -91,6 +91,37 @@
     <xs:attribute name="attributePoints" type="xs:nonNegativeInteger" />
   </xs:complexType>
 
+  <xs:complexType name="StartCompanion">
+    <xs:annotation><xs:documentation>A companion a featured start begins with: a wanderer made for the start, already in the player's clan and party. Its scope names it to the start's intro event and chains, where a SaveScope of the same name takes it instead of picking someone.</xs:documentation></xs:annotation>
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="Skill" type="StartSkill" />
+      <xs:element name="Trait" type="StartTraitLevel" />
+    </xs:choice>
+    <xs:attribute name="scope" use="required">
+      <xs:annotation><xs:documentation>The scope name the intro event and the start's chains know the companion by, e.g. scope="sworn".</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[a-z][a-z0-9_]*" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="name" type="xs:string" use="required">
+      <xs:annotation><xs:documentation>The companion's first name, with a text id.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="female" type="xs:boolean" />
+    <xs:attribute name="age">
+      <xs:simpleType><xs:restriction base="xs:integer"><xs:minInclusive value="18" /><xs:maxInclusive value="80" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="culture" type="GameId">
+      <xs:annotation><xs:documentation>The companion's culture. Left out, the start's culture.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="template" type="GameId">
+      <xs:annotation><xs:documentation>A wanderer character id to make the companion from, which sets their look and backstory. Left out, a wanderer of the culture and sex.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="face" type="xs:string">
+      <xs:annotation><xs:documentation>A body properties key from the game's face generator. Left out, the template's face.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="equipment" type="GameId">
+      <xs:annotation><xs:documentation>A troop id whose battle and civilian equipment the companion starts in.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
   <xs:complexType name="StartGold">
     <xs:attribute name="value" type="xs:nonNegativeInteger" use="required" />
   </xs:complexType>
@@ -155,6 +186,7 @@
   <xs:complexType name="Start">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="Hero" type="StartHero" />
+      <xs:element name="Companion" type="StartCompanion" />
       <xs:element name="Gold" type="StartGold" />
       <xs:element name="Band" type="StartBand" />
       <xs:element name="Artifact" type="StartRef" />

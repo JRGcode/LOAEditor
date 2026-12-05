@@ -10,6 +10,8 @@ import { modal } from './dialogs.js';
 const selected = new Map(); // chain id → selected stage id
 const PICKS = [
   ['companion', 'one of the player\'s companions'],
+  ['party_companion', 'a companion in the player\'s party'],
+  ['wanderer_here', 'a wanderer in the town the player is in'],
   ['notable_here', 'a notable of the settlement the player is in'],
   ['lord_here', 'a lord in the settlement the player is in'],
   ['random_lord', 'any lord in the world'],
@@ -60,6 +62,8 @@ function button(label, cls, fn, title = '') {
 }
 
 const kids = (el, tag) => [...el.children].filter((c) => c.nodeName === tag);
+/** The <Companion> elements of a start, by its id: the heroes a new game begun with it already has. */
+const startCompanions = (startId) => { const st = startId && lookup(startId); return st ? kids(st.el, 'Companion') : []; };
 const kid = (el, tag) => kids(el, tag)[0] || null;
 
 function ensureChild(parent, tag, decl, atStart) {
@@ -243,8 +247,34 @@ export function storyBuilder(entry, ctx) {
 
   function startFromStart() {
     const starts = entriesOfList('Starts/Start');
-    const body = h(`<div class="form"><label class="f"><span class="fl">Start</span><select name="st">${starts.map((e) => `<option value="${esc(e.id)}">${esc(e.label)}</option>`).join('')}</select></label></div>`);
-    modal({ title: 'Start with a new game', body, ok: 'Add', onOk: () => { addEntry({ type: 'start', start: body.querySelector('select').value }); return true; } });
+    const body = h(`<div class="form"><label class="f"><span class="fl">Start</span><select name="st">${starts.map((e) => `<option value="${esc(e.id)}">${esc(e.label)}</option>`).join('')}</select></label>
+      <p class="muted small">A start's companions come with it: each becomes a character of the story, under the name the start gives it.</p></div>`);
+    modal({ title: 'Start with a new game', body, ok: 'Add', onOk: () => {
+      const id = body.querySelector('select').value;
+      addEntry({ type: 'start', start: id });
+      const added = [];
+      for (const c of startCompanions(id)) {
+        const name = c.getAttribute('scope');
+        if (!name || chain.querySelector(`:scope > SaveScope[name="${name}"]`)) continue;
+        const sc = doc.createElement('SaveScope');
+        sc.setAttribute('name', name);
+        sc.setAttribute('pick', 'party_companion');
+        insertOrdered(chain, sc, decl);
+        added.push(plain(c.getAttribute('name')) || name);
+      }
+      if (added.length) { dirty(true); toast(`Added the start's companion${added.length > 1 ? 's' : ''} ${added.join(', ')} as characters.`); }
+      return true;
+    } });
+  }
+
+  /** The start companions that fill this scope: from every start that starts the story. */
+  function companionsFor(scopeName) {
+    const out = [];
+    for (const en of kids(chain, 'Entry')) {
+      if (en.getAttribute('type') !== 'start') continue;
+      for (const c of startCompanions(en.getAttribute('start'))) if (c.getAttribute('scope') === scopeName) out.push({ start: en.getAttribute('start'), el: c });
+    }
+    return out;
   }
 
   // ----- characters -----
@@ -274,6 +304,9 @@ export function storyBuilder(entry, ctx) {
       if (!sc.getAttribute('pick')) row.appendChild(settlementPicker(sc, 'settlement', dirty, false));
       row.appendChild(button('✕', 'mini ghost', () => { chain.removeChild(sc); dirty(true); }, 'Remove character'));
       card.appendChild(row);
+      for (const c of companionsFor(sc.getAttribute('name'))) {
+        card.appendChild(h(`<p class="muted small">🧭 Begun with the start ${idLink(c.start)}, this is its companion <b>${esc(plain(c.el.getAttribute('name')) || c.el.getAttribute('scope'))}</b>; started any other way, the pick above chooses.</p>`));
+      }
       const conds = h(`<details class="sub"><summary>Only someone who… ${sc.children.length ? `(${sc.children.length} condition${sc.children.length > 1 ? 's' : ''})` : ''}</summary></details>`);
       conds.appendChild(nodeEditor(sc, scopeDecl, { file: entry.file, readonly, onChange: (s) => dirty(false) }));
       card.appendChild(conds);

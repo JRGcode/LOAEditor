@@ -245,6 +245,7 @@ A dilemma is an event: a pop-up with art, a title, some text and options to choo
 | `category` | Events in a category share its cooldown, so the player doesn't get three roadside events in a row. |
 | `title`, `text`, `art` | What the window shows. `art` is a path without `.png`. |
 | `actor` | A scope (see below) whose character stands in the picture beside the player. |
+| `figures` | `auto` (the default), `player` or `none`. With `auto`, the player and actor stand in front of the picture only when it is the default art or the event has an actor. `player` always shows the player's character, and the actor beside them if there is one; draw the art with the left third quiet for them. `none` shows no one. |
 
 LOA never fires an event during a battle, a siege or while the player is a prisoner. `<ShowIf>` adds your own conditions: all of them must pass.
 
@@ -286,6 +287,64 @@ LOA never fires an event during a battle, a siege or while the player is a priso
   </Decision>
 </Decisions>
 ```
+
+Set `major="true"` for decisions that belong in the Major list. All other decisions appear under Minor. The list shows names and availability. The details panel previews effects, requirements and cooldown, and separates negative gold, provisions and Prestige effects into the cost section. To launch a follow-up, pair `<Condition type="event_available" event="mypack:my_dilemma" />` in `<ValidIf>` with a `start_event` effect. The decision stays locked when the dilemma is missing or events are switched off.
+
+### 4.1 Skill challenges for contracts
+
+Put a follow-up event in an `<OnAccept>` block after the contract's tiers and before `<OnSuccess>`. It queues once when the player starts the contract. The event has access to the `giver` hero and `town` settlement. A missive adds its recipient as a hero named `target`. Other contracts with a settlement target supply a settlement named `target`. An unshown event is discarded when the contract ends.
+
+```xml
+<OnAccept>
+  <Effect type="start_event" event="mypack:check_the_route" />
+</OnAccept>
+```
+
+In the event, use `trigger="followup"`, a `<Check>` for the relevant skill, and a choice that carries on with the contract. Use an existing event category or define your own. The seven shipped examples are in [contract-challenges.xml](../src/LOA.Content/ModuleData/LOA/events/contract-challenges.xml).
+
+### 4.2 Ambushes and longer routes
+
+Put a `spawn_party` effect in an option's `<OnFailure>` and set `matchPlayer="true"` to match the player's fit-to-fight headcount and pick troops near their typical tier. Use the spawn's `min` and `max` to constrain the size. For a faction spawn, LOA looks for a nearby town whose faction is already at war with the player. Add `fallbackSpawn` to use a bandit party if the faction patrol cannot be created. The spawn's `behaviour` controls how it moves.
+
+```xml
+<OnFailure>
+  <Effect type="spawn_party" spawn="mypack:frontier_patrol" fallbackSpawn="mypack:frontier_bandits" matchPlayer="true" days="3" />
+</OnFailure>
+```
+
+Set `longRoutes="true"` on an `escort`, `transport` or `escort_person` contract to allow farther towns over safe land routes, including across peaceful borders. The trip's deadline lengthens with the route.
+
+### 4.3 Leveled traits in dilemmas
+
+Use `add_leveled_trait_xp` in an option's `<Effects>` to award XP on success, or in `<OnFailure>` if the character should learn from a setback. Use `leveled_trait_at_least` under `<ShowIf>` to add a trait-specific choice, or under `<ValidIf>` to show the choice disabled until the rank is earned. Leave at least one choice open to every character. A rank of 0 checks that the trait track is enabled.
+
+```xml
+<Option id="read_drainage" text="{=mypack_read_drainage}Follow the stone drainage cuts."
+        resultText="{=mypack_read_drainage_result}The old road takes shape beneath the brush.">
+  <ShowIf><Condition type="leveled_trait_at_least" trait="loa:roadwise" value="1" /></ShowIf>
+  <Effects><Effect type="add_leveled_trait_xp" trait="loa:roadwise" value="8" /></Effects>
+</Option>
+```
+
+The shipped IDs are `loa:arms_veteran`, `loa:roadwise` and `loa:silver_tongue`. See [the six trait decision dilemmas](../src/LOA.Content/ModuleData/LOA/events/trait_decisions.xml) for two ways to write a trait branch. A minor can give a safer alternative to a skill check. A major can give an experienced character a different set of rewards.
+
+To add a track, use `<LeveledTrait>` inside `<Traits>`, as in [leveled_traits.xml](../src/LOA.Content/ModuleData/LOA/traits/leveled_traits.xml). Each `<Level xp="...">` sets an increasing total XP threshold and lists that rank's entire bonus. Optional `contractTypes` names a space-separated list of `BeatParties Deliver Escort Missive Hideout War Transport Vip`. `contractsPerAward` and `contractXp` default to four successes and 30 XP. Omit contract types for a track that advances exclusively through dilemmas or other authored effects. Progress belongs to the current captain and persists across saves.
+
+### 4.4 Contests, companions, and multi-step craft rewards
+
+`<Scope name="challenger" pick="wanderer_here" />` picks an independent wanderer in the visited town. `party_companion` picks a healthy companion riding in the main party. Use `can_recruit_wanderer` and `recruit_wanderer` with that scope. `value="paid"` uses the native price and `value="free"` waives it. `wound_companion` puts a living party companion into the wounded roster.
+
+```xml
+<Check skill="OneHanded TwoHanded Polearm" opponent="challenger" difficulty="55" />
+```
+
+In an opposed check the strongest listed skill of the opponent determines the check. The difficulty value is a floor and the check normally uses the captain's matching skill. Use `subject` to test a different hero. Use `at_sea` with `skill_at_least` at zero to gate optional naval skills.
+
+For a reward that depends on choices across a chain, set distinct flags on the qualifying choices. `give_artifact_by_flags` takes a list of `flags` and `artifacts` in ascending reward order. There must be exactly one more artifact than flags, so a run with zero qualifying choices has a reward too. Clear the flags on all terminal branches. The perfume chain includes a complete example. [Perfume chain XML](../src/LOA.Content/ModuleData/LOA/chains/perfume.xml)
+
+The Invite Companions decision draws from `<CompanionArchetypes>`. Author two or more distinct `<Skill id="Medicine" min="90" max="140" />` ranges and a localized name. The selector draws three different archetypes and templates with LOA's seeded random service. All candidates become native wanderers. [Shipped companion profiles](../src/LOA.Content/ModuleData/LOA/companions/archetypes.xml)
+
+Artifact forging reads optional `forgeItems` from an `<ArtifactType>` or a template-specific `<Artifact>`. Supply four space-separated native item IDs ordered from Common to Illustrious. A template's list overrides its type, so a named bow or axe can share the Blade artifact slot while forging the correct weapon class. A type and template without a recipe do not appear in the smith's picker.
 
 ## 5. Camp buildings
 
@@ -338,102 +397,142 @@ The camp has a limited number of building slots, set by the command tent's level
 
 ## 6. Narrative chains: Varek the Exile, step by step
 
-A chain is a story told over weeks of play: stages, each with an objective, a time limit and where to go next. It shows on the camp screen's Stories tab while it runs. LOA's Varek the Exile start is the model to follow. It is four files:
+A chain is a story told over weeks of play: stages, each with an objective, a time limit and where to go next. It shows on the camp screen's Stories tab while it runs. LOA's Varek the Exile start is the model to follow. It uses every chain feature at least once, so you can find a working example of each one in it (see 6.9). It is these files:
 
 | File | What it holds |
 | --- | --- |
-| `starts/starts.xml` | The start `loa:varek`: the hero, his company, his axe, his intro event and his chain |
-| `chains/varek.xml` | The chain `loa:varek_reclaims_tyal`: its stages |
-| `events/varek.xml` | The scenes the chain shows, all `trigger="followup"` |
-| `spawns/spawns.xml` | `loa:varek_rival_company`, the Grey Wolves the player has to beat |
+| `starts/starts.xml` | The start `loa:varek`: the hero, his companion Ingrith, his company, his axe and his intro event |
+| `chains/varek.xml` | The chain `loa:varek_reclaims_tyal` and its side chain `loa:varek_wolf_fence` |
+| `events/varek.xml` | The scenes the chains show, all `trigger="followup"` |
+| `spawns/spawns.xml` | `loa:varek_rival_company` (the Grey Wolves) and `loa:varek_tyal_wardens` (the merchants' sell-swords) |
+| `decisions/varek.xml` | `loa:varek_rally_exiles`, a camp decision shown only while the chain runs |
+| `dialogues/varek.xml` | `loa:varek_lord_word`, a conversation with Sturgian lords while the chain runs |
+| `bands/varek.xml` | `loa:tyal_huscarls`, a band the chain unlocks |
+| `adventurers/varek.xml` | `loa:ragna_grey_pelt`, the NPC adventurer company that rises from the beaten Grey Wolves |
 
 The artifact `loa:varek_axe` (Tyal's Due) is in `artifacts/artifacts.xml`.
 
 ### 6.1 How a chain starts
 
-A chain starts from a start, an event option, a decision or an effect:
+A chain starts from a start, an event option, a decision or an effect. Each way is an `<Entry>` inside the chain:
 
-- **A start** lists it: `<Chain id="loa:varek_reclaims_tyal"/>` inside `<Start id="loa:varek">`. Its intro event, `<Intro event="loa:varek_intro" delayDays="1"/>`, sets the scene the day after the game begins.
-- **An event option or a decision** names it with `<Entry>` inside the chain. LOA's other chain, The Oathbreaker's Debt (`chains/chains.xml`), starts when the player picks "listen" in the event `loa:stranger_at_camp`, or takes the decision `loa:seek_old_debts`:
+```xml
+<Entry type="start" start="loa:varek" />
+<Entry type="event_option" event="loa:stranger_at_camp" option="listen" />
+<Entry type="decision" decision="loa:seek_old_debts" />
+```
 
-  ```xml
-  <Entry type="event_option" event="loa:stranger_at_camp" option="listen" />
-  <Entry type="decision" decision="loa:seek_old_debts" />
-  ```
-
-- **Any effect**: `<Effect type="start_chain" chain="mypack:my_chain"/>`.
+- **A start**: Varek's chain begins when a new game starts as `loa:varek`. The start's intro event, `<Intro event="loa:varek_intro" delayDays="1"/>`, sets the scene the day after the game begins. (A start can also list a chain with `<Chain id="..."/>` inside `<Start>`; `<Entry type="start">` does the same from the chain's side.)
+- **An event option or a decision**: LOA's other chain, The Oathbreaker's Debt (`chains/chains.xml`), starts when the player picks "listen" in the event `loa:stranger_at_camp`, or takes the decision `loa:seek_old_debts`.
+- **Any effect**: `<Effect type="start_chain" chain="mypack:my_chain"/>`. The new chain gets the starting chain's or event's characters and places, so a side chain can carry on with them. Varek's chain starts its side chain this way.
 
 A chain runs once, unless it has `repeatable="true"`.
 
-### 6.2 The chain and its stages
+### 6.2 Starting with a companion
+
+A start can give the player companions from day one: wanderers made for the start, already in the clan and the party.
+
+```xml
+<Companion scope="sworn" name="{=loa_start_varek_companion}Ingrith" female="true" age="29" equipment="sturgian_veteran_bowman">
+  <Skill id="Bow" value="110" focus="3" />
+  <Skill id="Scouting" value="90" focus="2" />
+  <Trait id="honor" value="1" />
+</Companion>
+```
+
+| Attribute | Meaning |
+| --- | --- |
+| `scope` | The name the start's intro event and chains know the companion by. Required, and different for each companion |
+| `name` | The companion's first name, with a text id. Required |
+| `female`, `age` | Sex, and age from 18 to 80 |
+| `culture` | Left out, the start's culture |
+| `template` | A wanderer character id to make the companion from, which sets their look and backstory. Left out, a wanderer of the culture and sex |
+| `face` | A body properties key from the game's face generator. Left out, the template's face |
+| `equipment` | A troop id whose battle and civilian equipment the companion starts in |
+
+`<Skill>` and `<Trait>` work as they do inside `<Hero>`. A start can have at most 4 companions.
+
+The companion fills the chain's `<SaveScope>` of the same name:
+
+```xml
+<SaveScope name="sworn" pick="party_companion" />
+```
+
+Begun as Varek, `sworn` is Ingrith. Started any other way (for example `loa.start_chain`), the chain picks a companion from the party instead. Text says `{SWORN}`, and checks, effects and events can name her with `scope="sworn"` or `subject="sworn"`.
+
+### 6.3 The chain and its stages
 
 ```xml
 <Chains>
   <Chain id="loa:varek_reclaims_tyal" setting="calradia"
          journalTitle="{=loa_varek_journal_title}Varek Reclaims Tyal"
-         journalText="{=loa_varek_journal_text}Varek's clan lost Tyal when he was a boy. He means to take it back.">
+         journalText="{=loa_varek_journal_text}Varek's clan lost Tyal when he was a boy. He means to take it back, with {SWORN} at his side.">
+    <SaveScope name="varcheg" settlement="town:town_S1" />
 ```
 
-`journalTitle` and `journalText` are what the Stories tab shows. The first stage is where the chain starts:
+`journalTitle` and `journalText` are what the Stories tab shows. The first stage is where the chain starts. A later stage:
 
 ```xml
     <Stage id="gather_allies" days="40"
            text="{=loa_varek_gather_allies_text}Jarl Haldvar of Varcheg owes your father a life. Ride to Varcheg and call in the debt.">
-      <Objective type="travel_to" settlement="town:town_S1" event="loa:varek_allies"
+      <Objective type="travel_to" scope="varcheg" event="loa:varek_allies"
                  text="{=loa_varek_gather_allies_objective}Go to Varcheg" />
-      <OnSuccess next="rival_company" />
+      <OnSuccess next="jarl_audience" />
       <OnExpire next="claim_forgotten" />
     </Stage>
 ```
 
 - `days="40"`: the stage times out after 40 days. Give every stage that waits on the player a time limit, so a forgotten chain ends.
-- The objective: travel to Varcheg (`town:town_S1`). On arrival, the event `loa:varek_allies` plays.
+- The objective: travel to Varcheg, the chain's saved place `varcheg`. On arrival, the event `loa:varek_allies` plays. A place can also be named directly with `settlement="town:town_S1"`. Don't write `settlement="varcheg"`: that names a settlement called "varcheg", which doesn't exist, so LOA reports it as an error.
 - `<OnSuccess next="...">`: the stage to go to when the objective is done. `<OnExpire>` is where to go when time runs out.
 
-### 6.3 Objectives
+### 6.4 Objectives
 
 | Type | Done when | Attributes |
 | --- | --- | --- |
-| `travel_to` | The player reaches a settlement | `settlement="town:town_S5"`, optional `event` to play on arrival |
-| `talk_to` | The player talks to a character | `scope="witness"`, optional `event` to play. The Stories tab says where the character was last seen, once a day |
-| `defeat_party` | The player beats a spawned party | `spawn="loa:varek_rival_company"`, `tier="3"` (its strength). If the party gets away, `<OnFail>` runs |
+| `travel_to` | The player reaches a settlement | `scope="varcheg"` (a saved place) or `settlement="town:town_S5"`, optional `event` to play on arrival |
+| `talk_to` | The player talks to a character | `scope="jarl"`, `event` to play. The Stories tab says where the character was last seen, once a day |
+| `defeat_party` | The player beats a spawned party | `spawn="loa:varek_rival_company"`, `tier="3"` (its strength), optional `scope` (a saved place to spawn near) and `days` (its lifetime). If the party gets away, `<OnFail>` runs |
 | `event` | An event plays after some days, and the player chooses | `event`, `days` |
 | `condition` | Its conditions all pass | Conditions inside the objective |
 | `wait` | Days pass | `days` |
 
-`text` on an objective is the line the Stories tab shows.
+`text` on an objective is the line the Stories tab shows. A stage can have more than one objective; it is done when all of them are. Varek's `wolf_trail` stage waits for Ingrith's scouting scene and for the player to have 20 fit men.
 
-### 6.4 Branches: the player's choice decides the next stage
+### 6.5 Branches: the player's choice decides the next stage
 
 ```xml
-    <Stage id="final_choice" days="20"
-           text="{=loa_varek_final_choice_text}The Grey Wolves are broken. Among their captain's things is a letter that changes what Tyal is worth.">
-      <Objective type="event" event="loa:varek_choice" days="0"
-                 text="{=loa_varek_final_choice_objective}Read the Grey Wolves' letter" />
-      <Branch option="retake" next="march_on_tyal" />
-      <Branch option="sell" next="claim_sold" />
-      <OnExpire next="claim_forgotten" />
+    <Stage id="road_north" days="10" text="...">
+      <Objective type="event" event="loa:varek_sworn_scouts" days="2" text="..." />
+      <Branch option="scout" result="success" next="gather_allies">
+        <Effect type="set_flag" flag="loa:varek_road_scouted" days="60" />
+      </Branch>
+      <Branch option="scout" result="failure" next="tend_sworn" />
+      <OnSuccess next="gather_allies" />
+      <OnExpire next="gather_allies" />
     </Stage>
 ```
 
-The event `loa:varek_choice` has options with the ids `retake` and `sell`. Each `<Branch>` sends the chain to a different stage depending on which one the player picks. A branch can have effects inside it, and `result="success"` or `result="failure"` to branch on the option's skill check.
+Each `<Branch>` sends the chain to a stage when the player picks that option. `result="success"` or `result="failure"` branches on the option's skill check: here Ingrith's Scouting check decides whether the road is scouted or she comes back hurt. A branch can run effects. Options with no branch go to `<OnSuccess>`. The final choice uses plain branches: `retake` goes on to Tyal, `sell` ends the chain.
 
-### 6.5 Doing things when a stage starts
+### 6.6 Doing things when a stage starts
 
 ```xml
     <Stage id="rival_company" days="30" text="...">
       <OnStart>
         <Effect type="start_event" event="loa:varek_rival_word" days="1" />
       </OnStart>
-      <Objective type="defeat_party" spawn="loa:varek_rival_company" tier="3"
-                 text="{=loa_varek_rival_company_objective}Defeat the Grey Wolves" />
-      <OnSuccess next="final_choice" />
+      <Objective type="defeat_party" spawn="loa:varek_rival_company" tier="3" text="..." />
+      <OnSuccess next="final_choice">
+        <Effect type="add_renown" value="15" />
+        <Effect type="spawn_npc_adventurer" adventurer="loa:ragna_grey_pelt" settlement="varcheg" />
+      </OnSuccess>
       <OnExpire next="rival_claims" />
       <OnFail next="rival_claims" />
     </Stage>
 ```
 
-`<OnStart>` effects run as the stage begins. Here a shepherd warns Varek about the Grey Wolves a day later, and the Grey Wolves spawn to hunt him. The spawn is defined in a `<Spawns>` file:
+`<OnStart>` effects run as the stage begins. Here a shepherd warns Varek about the Grey Wolves a day later, and the Grey Wolves spawn to hunt him. Exits can run effects too: beating the Grey Wolves gives renown, and their survivors become Ragna Grey-Pelt's NPC adventurer company. The spawn is defined in a `<Spawns>` file:
 
 ```xml
   <Spawn id="loa:varek_rival_company" behaviour="hunt" clan="clan:mountain_bandits" template="party_template:mountain_bandits_template"
@@ -443,7 +542,7 @@ The event `loa:varek_choice` has options with the ids `retake` and `sell`. Each 
 
 `behaviour="hunt"` makes them chase the player. `lifetime` removes them after 20 days, so a spawned party never outlives its stage.
 
-### 6.6 Endings
+### 6.7 Endings
 
 A stage with no objective is an ending. Its `text` is the outcome the player reads, and its `<OnStart>` effects are the rewards:
 
@@ -458,29 +557,66 @@ A stage with no objective is an ending. Its `text` is the outcome the player rea
     </Stage>
 ```
 
-Varek's chain has four endings: Tyal retaken, the claim sold, the rival winning, and the claim forgotten when a stage times out. Every path reaches one of them. `set_flag` records how it ended, so later content can check it with `<Condition type="has_flag" flag="loa:varek_tyal_retaken"/>`.
+Varek's chain has four endings: Tyal retaken, the claim sold, the rival winning, and the claim forgotten when a stage times out. Every path reaches one of them. `set_flag` records how it ended, so later content can check it with `<Condition type="has_flag" flag="loa:varek_tyal_retaken"/>`, and `<Condition type="chain_ended" chain="..." result="tyal_retaken"/>` checks the ending itself.
 
-### 6.7 Characters in a chain
+### 6.8 Characters in a chain
 
-Varek's chain uses places only. The Oathbreaker's Debt shows how to keep characters for the whole chain with `<SaveScope>`:
+`<SaveScope>` keeps a character or a place for the whole chain:
 
 ```xml
-    <SaveScope name="oathbreaker" pick="random_lord">
-      <Condition type="culture_is" value="vlandia" />
+    <SaveScope name="sworn" pick="party_companion" />
+    <SaveScope name="jarl" pick="random_lord">
+      <Condition type="culture_is" value="sturgia" />
     </SaveScope>
-    <SaveScope name="witness" pick="random_notable" />
+    <SaveScope name="tyal" settlement="town:town_S5" />
 ```
 
-Both are picked when the chain starts and kept until it ends. Text in the chain and its events can say `{OATHBREAKER}` and `{WITNESS}`, `talk_to` objectives can name them, and effects can target them with `scope="oathbreaker"`.
+They are picked when the chain starts and kept until it ends. Text in the chain and its events can say `{SWORN}` and `{JARL}`, `talk_to` objectives can name them, and effects can target them with `scope="jarl"`. A start's companion fills the scope of the same name (see 6.2). Add `optional="true"` when the chain can go on without the character: Varek's side chain picks a fence that way, and with no fence there is no one to talk to, so it runs out.
 
-### 6.8 Chain checklist
+Picks: `companion` (one of the clan's companions), `party_companion` (a companion in the player's party), `wanderer_here`, `notable_here`, `lord_here`, `random_lord` and `random_notable`.
+
+### 6.9 Varek's feature checklist
+
+Each row says where in Varek's story a feature is used, so you can copy a working example.
+
+| Feature | Where |
+| --- | --- |
+| Start companion filling a chain scope | `Companion scope="sworn"` in the start; `SaveScope name="sworn"` in the chain |
+| Chain started by a start, by an effect | `<Entry type="start">`; `start_chain loa:varek_wolf_fence` in `wolf_trail` |
+| Filtered character pick, optional character | `jarl` (a Sturgian lord); `fence` in the side chain |
+| Event objective with a delay | `road_north`, `wolf_trail`, `sworn_oath` |
+| `travel_to` with an event | `gather_allies`, `march_on_tyal` |
+| `talk_to` | `jarl_audience`; `find_fence` in the side chain |
+| `defeat_party` near the player, near a saved place | `rival_company`; `tyal_road` |
+| `condition` and `wait` objectives, two objectives in a stage | `wolf_trail`; `tend_sworn` |
+| Branch on an option, on a check's success or failure | `final_choice`; `road_north`, `jarl_audience` |
+| `OnSuccess`, `OnExpire`, `OnFail` with effects | `rival_company`, `jarl_audience`, `tyal_road` |
+| A companion's skill check and skill XP | `loa:varek_sworn_scouts` (`subject="sworn"`) |
+| Check against a lord's traits, against his best skill | `loa:varek_jarl_audience` (`target`, `opponent`) |
+| Relation, favours, secrets, crime | `loa:varek_jarl_audience`, `loa:varek_fence_talk` |
+| Settlement stats, a notable's power | `loa:varek_allies` (`elders`), `loa:varek_tyal_gates` (`feast`) |
+| Options shown only if (artifact, ending of another chain, leveled trait, skill) | `axe` in the gates, `ambush` in the rival's word, `read` in the wolf sign, `hunt` in the scouting scene |
+| Modifiers with an end date | `tend_sworn`, `jarl_audience` on expiry, the ending `tyal_retaken` |
+| Unlocked band, artifact, NPC adventurer company | `loa:varek_sworn_oath`; the `rival_company` win |
+| Camp decision and dialogue shown only while the chain runs | `loa:varek_rally_exiles`, `loa:varek_lord_word` |
+
+### 6.10 Chain checklist
 
 - Every stage that waits on the player has `days` and an `<OnExpire>`.
 - Every path ends in an ending stage with written text.
 - Every spawned party has a `lifetime`.
 - Events the chain plays use `trigger="followup"`, so they never fire on their own.
-- Every option in those events is open to every character, or the chain can stall.
+- Every event has an option open to every character, or the chain can stall.
 - `loa.start_chain <id>` reaches the chain for testing.
+
+### 6.11 NPC adventurer company names
+
+Put nicknames inside `<Adventurers>`. Include `culture` to use the name for that culture. Leave it out to offer a fallback for cultures without their own pool. A named `<Adventurer company="...">` can specify its own company name.
+
+```xml
+<Nickname id="mypack:grey_lances" culture="vlandia" setting="calradia"
+          name="{=mypack_company_grey_lances}The Grey Lances" />
+```
 
 ## 7. Testing your content
 
@@ -526,6 +662,9 @@ Bonuses in artifacts, buildings, attachments and `add_modifier` effects use thes
 | Contracts | `contract_gold`, `contract_prestige`, each also per contract type with `_beat_parties`, `_deliver`, `_escort` or `_missive` |
 | Prestige | `prestige_gain`, `prestige_daily` |
 | The adventurer | `hero_hit_points`, `hero_skill_xp` |
+| Party heroes in battle | `party_hero_hit_points` (flat, you and the heroes riding with you), and percentages of a skill with `party_hero_skill_one_handed`, `_two_handed`, `_polearm`, `_bow`, `_crossbow`, `_throwing`, `_riding` or `_athletics` |
+| Troops and weapons in battle | `troop_hit_points` (flat), also per kind like the troop damage stats (for example `troop_hit_points_infantry`). Percentages: `swing_damage_one_handed`, `swing_damage_two_handed`, `swing_damage_polearm`, `thrust_damage_polearm` and `cavalry_mount_speed` |
+| Companions | `companion_limit` and `companion_hit_points` use flat values. Use percentages for `companion_skill_xp` and `companion_damage`. |
 | Artifacts | `artifact_wear`, `artifact_repair_cost` |
 | The camp | `camp_slots` |
 | Intrigue | `secret_reveal` |
@@ -534,12 +673,12 @@ Bonuses in artifacts, buildings, attachments and `add_modifier` effects use thes
 
 Use inside `<ShowIf>`, `<ValidIf>`, scopes and `condition` objectives, combined with `<All>`, `<Any>` and `<Not>`:
 
-`artifacts_at_least`, `band_unlocked`, `bandits_near`, `can_abandon_realm`, `can_found_realm`, `chain_active`, `chain_ended`, `clan_tier_at_least`, `crime_at_least`, `culture_is`, `fiefs_at_least`, `gold_at_least`, `has_artifact`, `has_favour`, `has_flag`, `has_hired_adventurer`, `in_settlement`, `is_adventurer`, `is_npc_adventurer`, `knows_secret`, `landing_enabled`, `men_at_least`, `npc_adventurers_enabled`, `prestige_at_least`, `provisions_at_least`, `rare_window`, `relation_at_least`, `scripted`, `settlement_at_war`, `settlement_stat`, `skill_at_least`, `terrain_is`, `trait_at_least`, `trait_at_most`, `villages_raided`.
+`artifacts_at_least`, `band_unlocked`, `bandits_near`, `bands_enabled`, `campaign_founder_is_female`, `can_abandon_realm`, `can_found_realm`, `can_restore_kingdom`, `chain_active`, `chain_ended`, `clan_tier_at_least`, `crime_at_least`, `culture_fiefs_at_least`, `culture_is`, `culture_kingdoms_at_most`, `fiefs_at_least`, `gold_at_least`, `has_artifact`, `has_favour`, `has_flag`, `has_heir_candidates`, `has_hired_adventurer`, `heirs_enabled`, `in_settlement`, `is_adventurer`, `is_npc_adventurer`, `knows_secret`, `landing_enabled`, `men_at_least`, `npc_adventurers_enabled`, `prestige_at_least`, `provisions_at_least`, `rare_window`, `relation_at_least`, `restoration_enabled`, `scripted`, `serves_no_liege`, `settlement_at_war`, `settlement_stat`, `skill_at_least`, `terrain_is`, `trait_at_least`, `trait_at_most`, `villages_raided`.
 
 ### Effects
 
-Use inside `<Effects>`, `<OnFailure>`, `<OnStart>`, `<OnSuccess>`, `<OnExpire>`, `<OnFail>` and `<Branch>`:
+Use inside `<Effects>`, `<OnFailure>`, `<OnStart>`, `<OnAccept>`, `<OnSuccess>`, `<OnExpire>`, `<OnFail>` and `<Branch>`:
 
-`abandon_realm`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `clear_flag`, `expose_secret`, `found_realm`, `give_artifact`, `hire_npc_adventurer`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `start_chain`, `start_event`, `unlock_band`, `use_favour`, `wound_troops`.
+`abandon_realm`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `clear_flag`, `declare_war_on_culture_holders`, `expose_secret`, `found_realm`, `give_artifact`, `hire_npc_adventurer`, `name_heir`, `restore_kingdom`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `start_chain`, `start_event`, `unlock_band`, `use_favour`, `wound_troops`.
 
 The attributes each one takes are in `schemas/shared/Scripting.xsd`, and LOA's own content uses every one of them. Search `src/LOA.Content` for `type="add_modifier"` (or any other name) to see it in use.

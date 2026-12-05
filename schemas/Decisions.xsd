@@ -31,6 +31,9 @@
       <xs:annotation><xs:documentation>How keen NPC adventurers are to take it, 0 to 1000. 0 (the default) means only the player.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="setting" type="xs:string" />
+    <xs:attribute name="major" type="xs:boolean">
+      <xs:annotation><xs:documentation>Lists the decision under Major Decisions. Defaults to false.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="once" type="xs:boolean">
       <xs:annotation><xs:documentation>true: taken at most once a campaign, then no longer listed. For hidden late-game decisions with permanent rewards (batch 2 note 5).</xs:documentation></xs:annotation>
     </xs:attribute>

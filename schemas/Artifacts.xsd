@@ -108,6 +108,7 @@
             <xs:attribute name="art" type="ArtifactArt"><xs:annotation><xs:documentation>The type's art, without .png. The screen shows &lt;art&gt;_&lt;rarity&gt; (e.g. helm_famed) for an artifact of that rarity, else this, else the default.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="value" type="xs:float"><xs:annotation><xs:documentation>What merchants pay for this type against the rarity's price: 1 (the default) for the usual, more for mail or a blade, less for a charm. Above 0, at most 100.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="illustriousDescription" type="xs:string" />
+            <xs:attribute name="forgeItems" type="xs:string" />
             <xs:attribute name="setting" type="xs:string" />
           </xs:complexType>
         </xs:element>
@@ -126,7 +127,9 @@
             <xs:attribute name="description" type="xs:string" />
             <xs:attribute name="story" type="xs:string"><xs:annotation><xs:documentation>A few lines of its past, shown on its story under when it was found. Use a {=id} text id.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="item" type="ArtifactGameId"><xs:annotation><xs:documentation>A game item put in the party's inventory when it is gained.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="forgeItems" type="xs:string" />
             <xs:attribute name="art" type="ArtifactArt"><xs:annotation><xs:documentation>This artifact's own art, without .png, shown before its type's. Use it for a unique's portrait.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="fallbackArt" type="ArtifactArt" />
             <xs:attribute name="setting" type="xs:string" />
           </xs:complexType>
         </xs:element>

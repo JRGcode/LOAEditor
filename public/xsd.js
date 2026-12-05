@@ -265,7 +265,8 @@ export function checkValue(value, t) {
 
 /** The attribute names a condition or effect type's documentation lists ("Attributes: value, [scope]."). */
 export function scriptAttrsFromDoc(doc) {
-  const m = (doc || '').match(/Attributes?:\s*([^.]*(?:\([^)]*\)[^.]*)*)\./);
+  // a parenthesised note is taken whole, so an "e.g." inside it doesn't end the list
+  const m = (doc || '').match(/Attributes?:\s*((?:\([^)]*\)|[^.(])*)\./);
   if (!m) return [];
   const out = [];
   // strip parenthesised notes, then take the words, marking [optional] ones

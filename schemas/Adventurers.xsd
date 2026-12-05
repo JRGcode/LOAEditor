@@ -106,6 +106,15 @@
         <xs:element name="Goal" type="AdventurerGoal" />
         <xs:element name="Adventurer" type="NamedAdventurer" />
         <xs:element name="Job" type="AdventurerJob" />
+        <xs:element name="Nickname">
+          <xs:complexType>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="xs:string" />
+            <xs:attribute name="culture" type="xs:string" />
+            <xs:attribute name="name" type="xs:string" />
+            <xs:attribute name="setting" type="xs:string" />
+          </xs:complexType>
+        </xs:element>
       </xs:choice>
     </xs:complexType>
   </xs:element>

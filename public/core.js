@@ -50,8 +50,12 @@ export const KINDS = [
   { group: 'World', kind: 'Bands/Band', label: 'Bands', one: 'band', icon: '🛡️', blurb: 'Troop bands the camp recruits and rewards hand out.' },
   { group: 'World', kind: 'Adventurers/Goal', label: 'Adventurer goals', one: 'goal', icon: '🗺️', blurb: 'Goals NPC adventurer companies follow.' },
   { group: 'World', kind: 'Adventurers/Job', label: 'Adventurer jobs', one: 'job', icon: '⚒️', blurb: 'Named jobs for NPC adventurers.' },
+  { group: 'World', kind: 'Adventurers/Adventurer', label: 'Named adventurers', one: 'named adventurer', icon: '🧔', blurb: 'NPC adventurer companies with a name and bands of their own, which a story or event puts on the map.' },
+  { group: 'World', kind: 'Adventurers/Nickname', label: 'Company nicknames', one: 'nickname', icon: '📛', blurb: 'Names NPC adventurer companies take, per culture.' },
+  { group: 'World', kind: 'CompanionArchetypes/Archetype', label: 'Companion archetypes', one: 'companion archetype', icon: '🧑‍🤝‍🧑', blurb: 'Kinds of companion the companion search finds, with their skills.' },
   { group: 'Intrigue', kind: 'Secrets/Secret', label: 'Secrets', one: 'secret', icon: '🤫', blurb: 'Secrets lords and notables keep.' },
   { group: 'Intrigue', kind: 'Traits/Trait', label: 'Trait bonuses', one: 'trait', icon: '🧠', blurb: 'What each level of a personality trait gives the player.' },
+  { group: 'Intrigue', kind: 'Traits/LeveledTrait', label: 'Leveled traits', one: 'leveled trait', icon: '🏅', blurb: 'Traits the player earns xp in, from contracts, decisions, events and stories, with bonuses per level.' },
   { group: 'Advanced', kind: 'Scripts/ScriptedCondition', label: 'Scripted conditions', one: 'scripted condition', icon: '⚙️', blurb: 'Named conditions other content reuses.' },
   { group: 'Advanced', kind: 'Scripts/ScriptedEffect', label: 'Scripted effects', one: 'scripted effect', icon: '⚙️', blurb: 'Named effects other content reuses.' },
 ];
@@ -294,8 +298,9 @@ export const CULTURES = 'aserai battania empire khuzait sturgia vlandia nord'.sp
 export const REF_ATTRS = {
   event: ['Events/Event'], chain: ['Chains/Chain'], artifact: ['Artifacts/Artifact'], spawn: ['Spawns/Spawn'],
   band: ['Bands/Band'], decision: ['Decisions/Decision'], secret: ['Secrets/Secret'], rewards: ['Rewards/RewardTable'],
-  purpose: ['Camp/Purpose'], officer: ['Camp/Officer'], upgrade: ['Camp/Upgrade'], adventurer: ['Adventurers/Job'],
-  goal: ['Adventurers/Goal'], dialogue: ['Dialogues/Dialogue'],
+  purpose: ['Camp/Purpose'], officer: ['Camp/Officer'], upgrade: ['Camp/Upgrade'], adventurer: ['Adventurers/Adventurer', 'Adventurers/Job'],
+  goal: ['Adventurers/Goal'], dialogue: ['Dialogues/Dialogue'], start: ['Starts/Start'], trait: ['Traits/LeveledTrait'],
+  artifacts: ['Artifacts/Artifact'], purposes: ['Camp/Purpose'], fallbackSpawn: ['Spawns/Spawn'], archetype: ['CompanionArchetypes/Archetype'],
 };
 
 export function refListsFor(tag, attr) {

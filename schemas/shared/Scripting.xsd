@@ -39,6 +39,8 @@
       <xs:enumeration value="band_unlocked">
         <xs:annotation><xs:documentation>The player has unlocked this band for camp recruitment. Attributes: band (a band id, e.g. "loa:khuzait_khans_guard").</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="campaign_founder_is_female" />
+      <xs:enumeration value="bands_enabled" />
       <xs:enumeration value="settlement_stat">
         <xs:annotation><xs:documentation>A settlement stat is below a value or at least a value. Attributes: stat (security, loyalty, food, prosperity, hearth or militia), below or at_least, [settlement] (a settlement scope, "town" by default).</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -63,6 +65,14 @@
       <xs:enumeration value="trait_at_least">
         <xs:annotation><xs:documentation>The scoped hero's trait is at least this level, -2 to 2 (C15). Attributes: trait (mercy, valor, honor, generosity or calculating), value, [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="leveled_trait_at_least" />
+      <xs:enumeration value="event_available" />
+      <xs:enumeration value="can_recruit_wanderer" />
+      <xs:enumeration value="artifacts_available" />
+      <xs:enumeration value="artifact_forge" />
+      <xs:enumeration value="chain_available" />
+      <xs:enumeration value="companion_search" />
+      <xs:enumeration value="at_sea" />
       <xs:enumeration value="trait_at_most">
         <xs:annotation><xs:documentation>The scoped hero's trait is at most this level (C15). Attributes: trait, value, [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -110,6 +120,27 @@
       </xs:enumeration>
       <xs:enumeration value="can_abandon_realm">
         <xs:annotation><xs:documentation>The player could abandon their realm now: Landing is on, the clan is landed, the player is free and not in a battle or siege, and a ruler's kingdom has no votes waiting (C24). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="heirs_enabled">
+        <xs:annotation><xs:documentation>The Heirs switch is on in Mod Options (batch 6). For a ShowIf, so heir content hides when it is off. No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="has_heir_candidates">
+        <xs:annotation><xs:documentation>The player could name an heir now: the Heirs switch is on and a grown member of the family or a companion lives (batch 6). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="serves_no_liege">
+        <xs:annotation><xs:documentation>The player's clan answers to no other ruler: it is in no kingdom, or rules its own; not a vassal or a mercenary (batch 6). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="restoration_enabled">
+        <xs:annotation><xs:documentation>The Culture restorations switch is on in Mod Options (batch 6). For a ShowIf. No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="culture_kingdoms_at_most">
+        <xs:annotation><xs:documentation>At most this many kingdoms of the culture still stand, the player's own included; 0 means its realm is wiped from the map (batch 6). Attributes: culture, value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="culture_fiefs_at_least">
+        <xs:annotation><xs:documentation>At least this many of the culture's towns and castles are held by the player's clan (held="player", the default) or by realms other than the player's (held="others") (batch 6). Attributes: culture, value, [held].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="can_restore_kingdom">
+        <xs:annotation><xs:documentation>The culture's realm could be restored now: the Culture restorations switch is on, the player's clan holds at least one of its towns or castles, and a noble clan of the culture with a free leader, not ruling a kingdom, is left to take the crown (batch 6). Attributes: culture.</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="npc_adventurers_enabled">
         <xs:annotation><xs:documentation>The NPC adventurers switch is on in Mod Options (C25). No attributes.</xs:documentation></xs:annotation>
@@ -164,6 +195,12 @@
       <xs:enumeration value="add_trait_xp">
         <xs:annotation><xs:documentation>Gives the player trait XP as vanilla incidents do; negative moves the other way (C15). Attributes: trait, value (up to 500 either way).</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="add_leveled_trait_xp" />
+      <xs:enumeration value="recruit_wanderer" />
+      <xs:enumeration value="wound_companion" />
+      <xs:enumeration value="give_artifact_by_flags" />
+      <xs:enumeration value="artifact_forge" />
+      <xs:enumeration value="companion_search" />
       <xs:enumeration value="add_skill_xp">
         <xs:annotation><xs:documentation>Gives the scoped hero a direct skill XP award. Attributes: skill, value (1 to 10000), [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -209,6 +246,15 @@
       <xs:enumeration value="abandon_realm">
         <xs:annotation><xs:documentation>Gives up the player's throne, kingdom and every town and castle; regular men not in a band leave, and the clan is an adventurer company again (C24). No attributes.</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="name_heir">
+        <xs:annotation><xs:documentation>Opens a picker of the family's grown members and the companions; the chosen one is named heir, and a companion swears into the family. Should the player die, the heir joins the party first and inherits the camp as it stands (batch 6). No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="declare_war_on_culture_holders">
+        <xs:annotation><xs:documentation>Puts the player's faction at war with every realm or clan that holds the culture's towns or castles (batch 6). Attributes: culture.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="restore_kingdom">
+        <xs:annotation><xs:documentation>Founds the culture's realm again under its worthiest noble clan (highest tier, then renown), names it, and gives it the player clan's towns and castles of that culture. The new realm makes peace with the player, takes up the player's wars on the holders of its lands, and its ruler's relation with the player rises by 30 (batch 6). Put it first, guarded by can_restore_kingdom. Attributes: culture, realm (a text with an id).</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="spawn_npc_adventurer">
         <xs:annotation><xs:documentation>Spawns an NPC adventurer company at the settlement scope's settlement, or near the player if it is unset (C25). Attributes: [adventurer] (a named adventurer id; a generated company if missing), [culture], [settlement].</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -231,6 +277,8 @@
 
   <xs:attributeGroup name="ScriptAttributes">
     <xs:attribute name="value" type="xs:string" />
+    <xs:attribute name="flags" type="xs:string" />
+    <xs:attribute name="artifacts" type="xs:string" />
     <xs:attribute name="scope" type="xs:string">
       <xs:annotation><xs:documentation>The hero it applies to: a named scope such as "giver" or "scope:giver". Leave out for the player.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -253,6 +301,8 @@
     <xs:attribute name="at_least" type="xs:decimal" />
     <xs:attribute name="distance" type="xs:decimal" />
     <xs:attribute name="spawn" type="xs:string" />
+    <xs:attribute name="matchPlayer" type="xs:boolean" />
+    <xs:attribute name="fallbackSpawn" type="ContentId" />
     <xs:attribute name="tier" type="xs:positiveInteger" />
     <xs:attribute name="artifact" type="xs:string" />
     <xs:attribute name="equipped" type="xs:boolean" />
@@ -283,7 +333,19 @@
       <xs:annotation><xs:documentation>A named NPC adventurer id, e.g. "loa:example" (C25).</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="culture" type="xs:string">
-      <xs:annotation><xs:documentation>A culture id, e.g. "empire" (C25).</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>A culture id, e.g. "empire" (C25; the restoration scripts, batch 6).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="held">
+      <xs:annotation><xs:documentation>For culture_fiefs_at_least: player (the default) or others (batch 6).</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="player" />
+          <xs:enumeration value="others" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="realm" type="xs:string">
+      <xs:annotation><xs:documentation>For restore_kingdom: the restored realm's name, with a text id (batch 6).</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="free" type="xs:boolean" />
     <xs:anyAttribute processContents="lax" />

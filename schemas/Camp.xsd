@@ -234,6 +234,12 @@
             </xs:attribute>
             <xs:attribute name="order" type="xs:int" />
             <xs:attribute name="art" type="CampArt" />
+            <xs:attribute name="purpose">
+              <xs:annotation><xs:documentation>Space-separated purpose ids. The post can only be filled, and only counts, while the company has one of them. Leave it out for every purpose.</xs:documentation></xs:annotation>
+              <xs:simpleType>
+                <xs:list itemType="ContentId" />
+              </xs:simpleType>
+            </xs:attribute>
             <xs:attribute name="setting" type="xs:string" />
           </xs:complexType>
         </xs:element>

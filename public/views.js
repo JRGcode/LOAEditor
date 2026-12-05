@@ -162,9 +162,12 @@ export function nodeTitle(el) {
 
 const RARITY = { common: 'Common', masterwork: 'Masterwork', famed: 'Famed', illustrious: 'Illustrious' };
 
-function artImg(path, cls = 'art') {
+/** An art picture. When it doesn't exist yet, the fallback is shown instead, as LOA does in game. */
+function artImg(path, cls = 'art', fallback = '') {
+  if (!path && fallback) [path, fallback] = [fallback, ''];
   if (!path) return `<div class="${cls} noart"></div>`;
-  return `<div class="${cls}"><img src="${artUrl(path)}" alt="" onerror="this.parentNode.classList.add('noart');this.remove()"></div>`;
+  const fb = fallback ? ` data-fallback="${esc(artUrl(fallback))}"` : '';
+  return `<div class="${cls}"><img src="${artUrl(path)}" alt=""${fb} onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;delete this.dataset.fallback;this.title='Its own art is still to come: showing its fallback'}else{this.parentNode.classList.add('noart');this.remove()}"></div>`;
 }
 
 function chips(el, names) {
@@ -181,7 +184,7 @@ function artifactView(entry) {
   const generated = !easy && !el.getAttribute('name');
   return `
   <div class="artifact-card rarity-${esc(rarity)}">
-    ${artImg(art, 'art square')}
+    ${artImg(art, 'art square', el.getAttribute('fallbackArt'))}
     <div>
       <div class="rarity">${esc(RARITY[rarity] || rarity)} ${esc(el.getAttribute('slot') || (type ? plain(type.el.getAttribute('name')) : ''))}${easy ? ' <span class="chip">easy format</span>' : ''}</div>
       <h2>${esc(generated ? `Generated ${RARITY[rarity] || ''} ${type ? plain(type.el.getAttribute('name')) : 'artifact'}` : plain(el.getAttribute('name')))}</h2>
@@ -201,7 +204,7 @@ function artifactTypeView(entry) {
   const rolls = [...el.querySelectorAll(':scope > Roll')];
   return `
   <div class="artifact-card">
-    ${artImg(el.getAttribute('art'), 'art square')}
+    ${artImg(el.getAttribute('art'), 'art square', el.getAttribute('fallbackArt'))}
     <div>
       <div class="rarity">Artifact type · slot ${esc(el.getAttribute('slot'))}</div>
       <h2>${esc(plain(el.getAttribute('name')))}</h2>
@@ -216,7 +219,7 @@ export function eventWindow(el, opts = {}) {
   const options = [...el.querySelectorAll(':scope > Option')];
   return `
   <div class="event-window">
-    ${artImg(el.getAttribute('art'), 'ev-art')}
+    ${artImg(el.getAttribute('art'), 'ev-art', el.getAttribute('fallbackArt'))}
     <div class="ev-body">
       <h2>${esc(plain(el.getAttribute('title')) || '(no title)')}</h2>
       <p>${richText(el.getAttribute('text') || '')}</p>
@@ -270,7 +273,7 @@ function decisionView(entry) {
   const part = (tag, label) => (el.querySelector(`:scope > ${tag}`) ? `<div class="gsec"><div class="gsec-h">${label}</div>${scriptList(el.querySelector(`:scope > ${tag}`))}</div>` : '');
   return `
   <div class="artifact-card">
-    ${artImg(el.getAttribute('art'), 'art square')}
+    ${artImg(el.getAttribute('art'), 'art square', el.getAttribute('fallbackArt'))}
     <div>
       <div class="rarity">Decision${el.getAttribute('category') ? ' · ' + esc(plain(el.getAttribute('category'))) : ''}</div>
       <h2>${esc(plain(el.getAttribute('title')))}</h2>
@@ -287,7 +290,7 @@ function upgradeView(entry) {
   const atts = [...el.querySelectorAll(':scope > Attachment')];
   return `
   <div class="artifact-card">
-    ${artImg(el.getAttribute('art'), 'art square')}
+    ${artImg(el.getAttribute('art'), 'art square', el.getAttribute('fallbackArt'))}
     <div>
       <div class="rarity">Camp building${el.getAttribute('order') ? ' · order ' + esc(el.getAttribute('order')) : ''}</div>
       <h2>${esc(plain(el.getAttribute('name')))}</h2>
@@ -340,7 +343,7 @@ export function objectiveSummary(obj) {
   const t = obj.getAttribute('type');
   const o = OBJECTIVE[t] || { label: t, icon: '•' };
   let what = '';
-  if (t === 'travel_to') what = settlementName(obj.getAttribute('settlement')) || obj.getAttribute('settlement') || '';
+  if (t === 'travel_to') what = settlementName(obj.getAttribute('settlement')) || obj.getAttribute('settlement') || (obj.getAttribute('scope') || '').toUpperCase();
   else if (t === 'talk_to') what = (obj.getAttribute('scope') || '').toUpperCase();
   else if (t === 'defeat_party') what = lookup(obj.getAttribute('spawn'))?.label || obj.getAttribute('spawn') || '';
   else if (t === 'event') what = lookup(obj.getAttribute('event'))?.label || obj.getAttribute('event') || '';
@@ -463,6 +466,39 @@ function spawnView(entry) {
   </div>${genericView(el)}`;
 }
 
+/** A start's hero or one of its companions: who they are and what they're good at. */
+function startPerson(el, title) {
+  const who = [el.getAttribute('female') === 'true' ? 'woman' : el.getAttribute('female') === 'false' ? 'man' : '', el.getAttribute('age') ? `aged ${el.getAttribute('age')}` : ''].filter(Boolean).join(', ');
+  const skills = [...el.children].filter((c) => c.nodeName === 'Skill').map((c) => `${esc(c.getAttribute('id'))} ${esc(c.getAttribute('value') || '')}${Number(c.getAttribute('focus')) ? ` <span class="muted">(${'•'.repeat(Number(c.getAttribute('focus')))})</span>` : ''}`);
+  const traits = [...el.children].filter((c) => c.nodeName === 'Trait').map((c) => `${esc(c.getAttribute('id'))} ${Number(c.getAttribute('value')) > 0 ? '+' : ''}${esc(c.getAttribute('value') || '')}`);
+  return `<div class="card"><div class="gsec-h">${title}</div>
+    <h3>${esc(plain(el.getAttribute('name')) || '(no name)')}${el.getAttribute('scope') ? ` <span class="var">{${esc(el.getAttribute('scope').toUpperCase())}}</span>` : ''}</h3>
+    ${who ? `<p class="muted">${esc(who)}</p>` : ''}
+    ${skills.length ? `<p>${skills.join(' · ')}</p>` : ''}
+    ${traits.length ? `<p class="muted">${traits.join(' · ')}</p>` : ''}
+    <div class="chips">${chips(el, ['culture', 'template', 'equipment'])}</div>
+  </div>`;
+}
+
+function startView(entry) {
+  const el = entry.el;
+  const hero = el.querySelector(':scope > Hero');
+  const companions = [...el.children].filter((c) => c.nodeName === 'Companion');
+  return `
+  <div class="artifact-card">
+    ${artImg(el.getAttribute('art'), 'art square', el.getAttribute('fallbackArt'))}
+    <div>
+      <div class="rarity">${esc(humanise(el.getAttribute('type') || 'start'))} start</div>
+      <h2>${esc(plain(el.getAttribute('name')) || entry.id)}</h2>
+      ${el.getAttribute('text') ? `<p>${richText(el.getAttribute('text'))}</p>` : ''}
+      <div class="chips">${chips(el, ['culture', 'suggestedTown', 'storyLevel', 'setting'])}</div>
+    </div>
+  </div>
+  ${hero ? startPerson(hero, 'The hero') : ''}
+  ${companions.map((c) => startPerson(c, 'Companion: in the clan and party from day one')).join('')}
+  ${genericView(el)}`;
+}
+
 export function overview(entry) {
   const list = entry.list;
   let body;
@@ -473,6 +509,7 @@ export function overview(entry) {
   else if (list === 'Camp/Upgrade') body = upgradeView(entry);
   else if (list === 'Chains/Chain') body = chainView(entry);
   else if (list === 'Spawns/Spawn') body = spawnView(entry);
+  else if (list === 'Starts/Start') body = startView(entry);
   else body = `<div class="story-head"><div class="rarity">${esc(kindInfo(entry.kind).label)}</div><h2>${esc(entry.label)}</h2>${entry.el.getAttribute('description') ? `<p>${richText(entry.el.getAttribute('description'))}</p>` : ''}</div>${genericView(entry.el)}`;
   return body + linksSection(entry);
 }
