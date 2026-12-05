@@ -1,6 +1,6 @@
 // The Story builder: make and edit narrative chains without touching XML.
 // A story is a chain: how it starts, the characters it keeps, and stages linked by what happens next.
-import { S, h, escapeHtml as esc, plain, textId, markDirty, buildIndex, lookup, activeSource, targetFile, freshId, humanise, settlementName, toast, idLink, entriesOfList, artUrl } from './core.js';
+import { S, h, escapeHtml as esc, plain, textId, markDirty, buildIndex, lookup, activeSource, targetFile, freshId, humanise, settlementName, placeLabel, toast, idLink, entriesOfList, artUrl } from './core.js';
 import { slug } from './xml.js';
 import { chainGraph, OBJECTIVE, objectiveSummary, richText } from './views.js';
 import { nodeEditor, declFor, childDecl, autosize, insertOrdered, newElement, stripTextIds } from './form.js';
@@ -612,16 +612,21 @@ export function storyBuilder(entry, ctx) {
         s.appendChild(og);
       }
     }
+    // one group of towns and castles per culture, then that culture's villages
     const groups = new Map();
+    const dlcCultures = new Set((g.cultures || []).filter((c) => c.dlc).map((c) => c.id));
     for (const x of g.settlements) {
-      if (x.kind !== 'town' && x.kind !== 'castle') continue;
-      const key = humanise(x.culture || 'other');
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(x);
+      if (x.kind === 'hideout') continue;
+      const culture = x.culture || 'other';
+      const name = (g.cultures || []).find((c) => c.id === culture)?.name || humanise(culture);
+      const label = `${name}${dlcCultures.has(culture) ? ' (War Sails)' : ''}${x.kind === 'village' ? ' villages' : ''}`;
+      const key = `${name}\u0000${x.kind === 'village' ? 1 : 0}`;
+      if (!groups.has(key)) groups.set(key, { label, list: [] });
+      groups.get(key).list.push(x);
     }
-    for (const [culture, list] of [...groups].sort()) {
-      const og = h(`<optgroup label="${esc(culture)}"></optgroup>`);
-      for (const x of list.sort((a, b) => a.name.localeCompare(b.name))) og.appendChild(h(`<option value="${x.kind}:${esc(x.id)}">${esc(x.name)}${x.kind === 'castle' ? ' (castle)' : ''}</option>`));
+    for (const [, { label, list }] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+      const og = h(`<optgroup label="${esc(label)}"></optgroup>`);
+      for (const x of list.sort((a, b) => a.name.localeCompare(b.name))) og.appendChild(h(`<option value="${x.kind}:${esc(x.id)}">${esc(placeLabel(x))}</option>`));
       s.appendChild(og);
     }
     if (cur && ![...s.options].some((o) => o.value === cur)) s.appendChild(h(`<option value="${esc(cur)}">${esc(cur)}</option>`));

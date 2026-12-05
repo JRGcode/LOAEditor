@@ -162,7 +162,7 @@ export function checkPack(src) {
           // some attributes (artifacts, purposes) hold several ids
           for (const v of a.value.split(/\s+/)) if (v.includes(':') && !S.byId.has(v)) add({ level: 'error', msg: `${node.nodeName} ${a.name}="${v}": nothing has that id.` });
         }
-        if (a.name === 'settlement' && /^(town|castle):/.test(a.value) && S.raw?.game?.settlements.length && !settlementName(a.value)) add({ level: 'warn', msg: `${node.nodeName}: no settlement ${a.value} in the game.` });
+        if (['settlement', 'suggestedTown', 'spawnNear'].includes(a.name) && /^(town|castle|village|hideout|settlement):/.test(a.value) && S.raw?.game?.settlements.length && !settlementName(a.value)) add({ level: 'warn', msg: `${node.nodeName}: no settlement ${a.value} in the game.` });
       }
     }
   }

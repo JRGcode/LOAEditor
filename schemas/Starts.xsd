@@ -87,8 +87,12 @@
     <xs:attribute name="equipment" type="GameId">
       <xs:annotation><xs:documentation>A troop id whose battle and civilian equipment the hero starts in.</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="focusPoints" type="xs:nonNegativeInteger" />
-    <xs:attribute name="attributePoints" type="xs:nonNegativeInteger" />
+    <xs:attribute name="focusPoints" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Unspent focus points the hero starts with, up to 50, on top of each Skill's focus. A featured start skips vanilla's background and age menus, which give a 30-year-old about 14 focus in all.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="attributePoints" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>Unspent attribute points the hero starts with, up to 20. Vanilla's skipped menus give a 30-year-old about 7 (5 placed, 2 unspent).</xs:documentation></xs:annotation>
+    </xs:attribute>
   </xs:complexType>
 
   <xs:complexType name="StartCompanion">

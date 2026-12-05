@@ -319,8 +319,12 @@ export function suggestions(tag, attr) {
   if (attr === 'stat') for (const s of STATS.flatMap((x) => x.stats)) out.set(s, '');
   if (attr === 'skill') for (const s of SKILLS) out.set(s, '');
   if (attr === 'trait') for (const s of TRAITS) out.set(s, '');
-  if (attr === 'culture') for (const c of g?.cultures?.length ? g.cultures.map((c) => c.id) : CULTURES) out.set(c, '');
-  if (attr === 'settlement' && g) for (const s of g.settlements) if (s.kind !== 'village' && s.kind !== 'hideout') out.set(`${s.kind === 'castle' ? 'castle' : 'town'}:${s.id}`, s.name);
+  if (attr === 'culture') {
+    if (g?.cultures?.length) for (const c of g.cultures) out.set(c.id, c.name + (c.dlc ? ` (${c.dlc})` : ''));
+    else for (const c of CULTURES) out.set(c, '');
+  }
+  if (attr === 'settlement' && g) for (const s of g.settlements) if (s.kind !== 'hideout') out.set(`${s.kind}:${s.id}`, placeLabel(s));
+  if (attr === 'suggestedTown' && g) for (const s of g.settlements) if (s.kind === 'town') out.set(`town:${s.id}`, placeLabel(s));
   if (attr === 'clan' && g) for (const c of g.clans) out.set(`clan:${c.id}`, c.name);
   if (attr === 'template' && g) for (const t of g.partyTemplates) out.set(`party_template:${t}`, '');
   const seen = S.seenValues.get(attr);
@@ -328,6 +332,17 @@ export function suggestions(tag, attr) {
     for (const v of seen.keys()) if (!out.has(v) && v.length < 80 && !v.startsWith('{=')) out.set(v, '');
   }
   return out;
+}
+
+/** A game settlement for a list: "Varcheg", "Agilting Castle", "Varagos (village of Pravend Castle)". */
+export function placeLabel(s) {
+  let label = s.name;
+  if (s.kind === 'castle' && !/castle/i.test(label)) label += ' (castle)';
+  if (s.kind === 'village') {
+    const of = s.bound && S.raw?.game?.settlements.find((x) => x.id === s.bound);
+    label += of ? ` (village of ${of.name})` : ' (village)';
+  }
+  return label;
 }
 
 /** A settlement reference such as "town:town_S1" as "Varcheg". */

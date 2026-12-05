@@ -169,27 +169,57 @@ function gameData(gameDir) {
   const data = { settlements: [], clans: [], cultures: [], partyTemplates: [] };
   const clean = (s) => (s || '').replace(/^\{=[^}]*\}/, '');
   const read = (p) => (exists(p) ? fs.readFileSync(p, 'utf8') : '');
+  const uncomment = (s) => s.replace(/<!--[\s\S]*?-->/g, '');
   try {
     const sandbox = path.join(gameDir, 'Modules', 'SandBox', 'ModuleData');
     const core = path.join(gameDir, 'Modules', 'SandBoxCore', 'ModuleData');
-    for (const m of read(path.join(sandbox, 'settlements.xml')).matchAll(/<Settlement\b([^>]*)>/g)) {
-      const id = attr(m[1], 'id');
-      const kind = id.startsWith('town') ? 'town' : id.startsWith('castle') ? 'castle' : id.startsWith('village') ? 'village' : id.includes('hideout') ? 'hideout' : 'other';
-      if (kind === 'other') continue;
-      data.settlements.push({ id, name: clean(attr(m[1], 'name')), kind, culture: attr(m[1], 'culture').replace(/^Culture\./, '') });
-    }
-    for (const file of ['spclans.xml', 'bandits.xml']) {
-      for (const m of read(path.join(sandbox, file)).matchAll(/<Faction\b([^>]*)>/g)) {
+    // War Sails ships the whole map again with the Nord lands added, and makes Nord a main culture.
+    const naval = path.join(gameDir, 'Modules', 'NavalDLC', 'ModuleData');
+    const hasNaval = exists(path.join(naval, 'settlements.xml'));
+    data.warSails = hasNaval;
+    const byId = new Map();
+    for (const file of [path.join(sandbox, 'settlements.xml'), ...(hasNaval ? [path.join(naval, 'settlements.xml')] : [])]) {
+      for (const m of uncomment(read(file)).matchAll(/<Settlement\b([^>]*)>([\s\S]*?)<\/Settlement>/g)) {
         const id = attr(m[1], 'id');
-        if (!id || data.clans.some((c) => c.id === id)) continue;
-        data.clans.push({ id, name: clean(attr(m[1], 'name')), outlaw: file === 'bandits.xml' || /is_outlaw="true"/.test(m[1]) });
+        const body = m[2];
+        // the kind is in the components: <Town is_castle=..>, <Village bound=..>, <Hideout>
+        const town = body.match(/<Town\b([^>]*)>/);
+        const village = body.match(/<Village\b([^>]*)>/);
+        const kind = town ? (/is_castle\s*=\s*"true"/.test(town[1]) ? 'castle' : 'town') : village ? 'village' : /<Hideout\b/.test(body) ? 'hideout' : null;
+        if (!id || !kind) continue;
+        const s = { id, name: clean(attr(m[1], 'name')), kind, culture: attr(m[1], 'culture').replace(/^Culture\./, '') };
+        if (village) s.bound = attr(village[1], 'bound').replace(/^Settlement\./, '');
+        if (file.includes('NavalDLC') && !byId.has(id)) s.dlc = 'War Sails';
+        byId.set(id, s);
       }
     }
-    for (const m of read(path.join(core, 'spcultures.xml')).matchAll(/<Culture\b([^>]*)>/g)) {
-      const main = /is_main_culture="true"/.test(m[1]);
-      if (main || /is_bandit="true"/.test(m[1])) data.cultures.push({ id: attr(m[1], 'id'), name: clean(attr(m[1], 'name')), main });
+    data.settlements = [...byId.values()];
+    const clanFiles = [path.join(sandbox, 'spclans.xml'), path.join(sandbox, 'bandits.xml'), ...(hasNaval ? [path.join(naval, 'clans.xml')] : [])];
+    for (const file of clanFiles) {
+      for (const m of uncomment(read(file)).matchAll(/<Faction\b([^>]*)>/g)) {
+        const id = attr(m[1], 'id');
+        if (!id || data.clans.some((c) => c.id === id)) continue;
+        const outlaw = file.endsWith('bandits.xml') || /is_(outlaw|bandit)\s*=\s*"true"/.test(m[1]);
+        data.clans.push({ id, name: clean(attr(m[1], 'name')), outlaw, ...(file.includes('NavalDLC') ? { dlc: 'War Sails' } : {}) });
+      }
     }
-    for (const m of read(path.join(sandbox, 'partyTemplates.xml')).matchAll(/<MBPartyTemplate\b([^>]*)>/g)) data.partyTemplates.push(attr(m[1], 'id'));
+    // cultures that own land or field bandits; a culture with settlements on the map counts as land-owning
+    const landed = new Set(data.settlements.map((s) => s.culture));
+    for (const file of [path.join(core, 'spcultures.xml'), ...(hasNaval ? [path.join(naval, 'naval_cultures.xml')] : [])]) {
+      for (const m of uncomment(read(file)).matchAll(/<Culture\b([^>]*)>/g)) {
+        const id = attr(m[1], 'id');
+        if (!id || data.cultures.some((c) => c.id === id)) continue;
+        const bandit = /is_bandit\s*=\s*"true"/.test(m[1]);
+        const main = /is_main_culture\s*=\s*"true"/.test(m[1]) || (!bandit && landed.has(id));
+        if (main || bandit) data.cultures.push({ id, name: clean(attr(m[1], 'name')), main, ...(file.includes('NavalDLC') || (hasNaval && id === 'nord') ? { dlc: 'War Sails' } : {}) });
+      }
+    }
+    for (const file of [path.join(sandbox, 'partyTemplates.xml'), ...(hasNaval ? [path.join(naval, 'naval_partyTemplates.xml')] : [])]) {
+      for (const m of uncomment(read(file)).matchAll(/<MBPartyTemplate\b([^>]*)>/g)) {
+        const id = attr(m[1], 'id');
+        if (id && !data.partyTemplates.includes(id)) data.partyTemplates.push(id);
+      }
+    }
   } catch (e) {
     console.warn('Could not read game data:', e.message);
   }

@@ -35,7 +35,7 @@ It opens http://localhost:4317. Close the window (or press Ctrl+C) to stop it.
 2. Commit, then tag and push that version:
 
    ```powershell
-   git tag v1.0.1; git push origin main v1.0.1
+   git tag v1.0.2; git push origin main v1.0.2
    ```
 
 The *Release* workflow builds the Windows and Mac apps (`scripts/build.js`), checks they start (`scripts/smoke.js`), and publishes them as a GitHub release.
