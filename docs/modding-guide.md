@@ -69,6 +69,7 @@ Folders and file names inside `ModuleData/LOA` are up to you. LOA reads every `.
 - **Text.** Player-facing text has a text id so it can be translated: `title="{=mypack_horn_title}The Silver Horn"`. The part between `{=` and `}` must be unique across all mods. Start it with your pack id. The easy artifact format adds text ids for you.
 - **Game references.** Refer to game objects by their string id: `town:town_S5` (Tyal), `culture:sturgia`, `clan:mountain_bandits`, a skill such as `Charm`. Never by display name.
 - **Setting.** Content that depends on Calradia's map, towns or cultures carries `setting="calradia"`, so total conversions with their own map can switch it off.
+- **Troops from a DLC or another mod.** A `<Band>` whose troop is missing from the game is skipped with an error in LOA's log. Add `optional="true"` when the troop only exists with a DLC or another mod, and the band is skipped quietly in a game without it. LOA's own Nord bands (`bands/nord.xml`) do this, because the Nords come with the War Sails DLC.
 - **Replacing someone else's content.** Give the same id in a pack that loads later. Most types are replaced whole. Add `mode="remove"` and only the id to take something out. Reward tables and artifact name lists also take `mode="merge"`, which adds entries instead.
 - **Mistakes don't crash the game.** A bad entry is skipped and written to LOA's log (`C:\ProgramData\Mount and Blade II Bannerlord\logs\LOA.log`) with the file and line. The rest of the file still loads.
 - **Schemas.** `schemas/` has an XSD for every root element. Point your editor at it (Visual Studio Code with the XML extension, for example) for autocomplete and checks as you type.
@@ -240,7 +241,8 @@ A dilemma is an event: a pop-up with art, a title, some text and options to choo
 
 | Attribute | What it does |
 | --- | --- |
-| `trigger` | When it can fire: `daily`, `settlement_entered`, `battle_won`, `battle_lost`, `contract_finished`, `provisions_low`, or `followup` (only when something starts it: a chain, a start's intro or the `start_event` effect). |
+| `trigger` | When it can fire: `daily`, `settlement_entered`, `town_wait`, `battle_won`, `battle_lost`, `contract_finished`, `provisions_low`, or `followup` (only when something starts it: a chain, a start's intro or the `start_event` effect). |
+| `waitForSettlement` | For a queued `followup`, names a saved settlement scope such as `town`. The event waits there for the player and for its `ShowIf` to pass. |
 | `weight` and `cooldownDays` | Needed for every random event (any trigger but `followup`). A higher weight fires more often; the cooldown stops it repeating. |
 | `category` | Events in a category share its cooldown, so the player doesn't get three roadside events in a row. |
 | `title`, `text`, `art` | What the window shows. `art` is a path without `.png`. |
@@ -248,6 +250,8 @@ A dilemma is an event: a pop-up with art, a title, some text and options to choo
 | `figures` | `auto` (the default), `player` or `none`. With `auto`, the player and actor stand in front of the picture only when it is the default art or the event has an actor. `player` always shows the player's character, and the actor beside them if there is one; draw the art with the left third quiet for them. `none` shows no one. |
 
 LOA never fires an event during a battle, a siege or while the player is a prisoner. `<ShowIf>` adds your own conditions: all of them must pass.
+
+`town_wait` rolls on the daily tick while the player is using **Wait here for some time** in a town. Both `town_wait` and `settlement_entered` supply the place as the `town` settlement scope. Use `<Condition type="town_culture_is" value="culture:aserai" />` in `<ShowIf>` to target towns of that culture. The condition reads the town's native culture and also accepts an explicit `settlement` scope.
 
 **Characters.** `<Scope name="deserter" pick="companion"/>` picks a character the event is about: `companion`, `notable_here`, `lord_here`, `random_lord` or `random_notable`, with conditions inside it to narrow the choice. Its name in capitals is a text variable: `{DESERTER}`. Effects take `scope="deserter"` to act on that character. If no one fits, the event doesn't fire, unless the scope has `optional="true"`.
 
@@ -270,6 +274,7 @@ LOA never fires an event during a battle, a siege or while the player is a priso
 - It can't fire in the wrong place: check where the player is (`in_settlement`, `terrain_is`) and what they have (`men_at_least`, `gold_at_least`).
 - Every option with an effect has a tooltip.
 - At least one option has no conditions, so no character gets stuck.
+- An unconditional option can still have a cost. In a hard choice, give each available path a consequence and show its cost in the tooltip.
 - Rewards stay modest: a few hundred gold, a few days of a bonus, a little Prestige.
 
 **Decisions** use the same conditions and effects, on the camp screen's Decisions tab instead of a pop-up. See `decisions/decisions.xml`:
@@ -548,8 +553,9 @@ A stage with no objective is an ending. Its `text` is the outcome the player rea
 
 ```xml
     <Stage id="tyal_retaken"
-           text="{=loa_varek_tyal_retaken_text}Tyal has a lord, and will keep him, but its people know whose town it was...">
+           text="{=loa_varek_tyal_retaken_text}Tyal's lord gave up the town rather than hold it against its own people...">
       <OnStart>
+        <Effect type="change_settlement_owner" settlement="tyal" />
         <Effect type="add_prestige" value="60" />
         <Effect type="add_trait_xp" trait="valor" value="100" />
         <Effect type="set_flag" flag="loa:varek_tyal_retaken" />
@@ -558,6 +564,19 @@ A stage with no objective is an ending. Its `text` is the outcome the player rea
 ```
 
 Varek's chain has four endings: Tyal retaken, the claim sold, the rival winning, and the claim forgotten when a stage times out. Every path reaches one of them. `set_flag` records how it ended, so later content can check it with `<Condition type="has_flag" flag="loa:varek_tyal_retaken"/>`, and `<Condition type="chain_ended" chain="..." result="tyal_retaken"/>` checks the ending itself.
+
+An ending can change the map. `change_settlement_owner` with no owner named gives Tyal to the player in `tyal_retaken`. When the rival wins, `rival_claims` spawns Ragna Grey-Pelt's company at Tyal, gives it the town and puts it at war with the player:
+
+```xml
+      <OnStart>
+        <Effect type="spawn_npc_adventurer" adventurer="loa:ragna_grey_pelt" settlement="tyal" />
+        <Effect type="change_settlement_owner" settlement="tyal" adventurer="loa:ragna_grey_pelt" />
+        <Effect type="set_npc_adventurer_hostile" adventurer="loa:ragna_grey_pelt" />
+        ...
+      </OnStart>
+```
+
+NPC adventurer companies are kept at peace with everyone, so the Grey Wolves are only at war with the player because `set_npc_adventurer_hostile` says so. If Tyal is under siege, the hand-over is skipped and Tyal keeps its owner. With NPC adventurers switched off, all three effects are skipped.
 
 ### 6.8 Characters in a chain
 
@@ -595,6 +614,8 @@ Each row says where in Varek's story a feature is used, so you can copy a workin
 | Check against a lord's traits, against his best skill | `loa:varek_jarl_audience` (`target`, `opponent`) |
 | Relation, favours, secrets, crime | `loa:varek_jarl_audience`, `loa:varek_fence_talk` |
 | Settlement stats, a notable's power | `loa:varek_allies` (`elders`), `loa:varek_tyal_gates` (`feast`) |
+| A town changing hands | the endings `tyal_retaken` (to the player) and `rival_claims` (to the Grey Wolves) |
+| An NPC adventurer company at war with the player | the ending `rival_claims` |
 | Options shown only if (artifact, ending of another chain, leveled trait, skill) | `axe` in the gates, `ambush` in the rival's word, `read` in the wolf sign, `hunt` in the scouting scene |
 | Modifiers with an end date | `tend_sworn`, `jarl_audience` on expiry, the ending `tyal_retaken` |
 | Unlocked band, artifact, NPC adventurer company | `loa:varek_sworn_oath`; the `rival_company` win |
@@ -673,12 +694,29 @@ Bonuses in artifacts, buildings, attachments and `add_modifier` effects use thes
 
 Use inside `<ShowIf>`, `<ValidIf>`, scopes and `condition` objectives, combined with `<All>`, `<Any>` and `<Not>`:
 
-`artifacts_at_least`, `band_unlocked`, `bandits_near`, `bands_enabled`, `campaign_founder_is_female`, `can_abandon_realm`, `can_found_realm`, `can_restore_kingdom`, `chain_active`, `chain_ended`, `clan_tier_at_least`, `crime_at_least`, `culture_fiefs_at_least`, `culture_is`, `culture_kingdoms_at_most`, `fiefs_at_least`, `gold_at_least`, `has_artifact`, `has_favour`, `has_flag`, `has_heir_candidates`, `has_hired_adventurer`, `heirs_enabled`, `in_settlement`, `is_adventurer`, `is_npc_adventurer`, `knows_secret`, `landing_enabled`, `men_at_least`, `npc_adventurers_enabled`, `prestige_at_least`, `provisions_at_least`, `rare_window`, `relation_at_least`, `restoration_enabled`, `scripted`, `serves_no_liege`, `settlement_at_war`, `settlement_stat`, `skill_at_least`, `terrain_is`, `trait_at_least`, `trait_at_most`, `villages_raided`.
+`artifacts_at_least`, `band_unlocked`, `bandits_near`, `bands_enabled`, `campaign_founder_is_female`, `can_abandon_realm`, `can_found_realm`, `can_restore_kingdom`, `chain_active`, `chain_ended`, `clan_tier_at_least`, `crime_at_least`, `culture_fiefs_at_least`, `culture_is`, `culture_kingdoms_at_most`, `fiefs_at_least`, `gold_at_least`, `has_artifact`, `has_favour`, `has_flag`, `has_heir_candidates`, `has_hired_adventurer`, `heirs_enabled`, `in_settlement`, `is_adventurer`, `is_npc_adventurer`, `knows_secret`, `landing_enabled`, `men_at_least`, `npc_adventurers_enabled`, `prestige_at_least`, `provisions_at_least`, `rare_window`, `relation_at_least`, `restoration_enabled`, `scripted`, `serves_no_liege`, `settlement_at_war`, `settlement_owner_is`, `settlement_stat`, `skill_at_least`, `terrain_is`, `trait_at_least`, `trait_at_most`, `villages_raided`.
 
 ### Effects
 
 Use inside `<Effects>`, `<OnFailure>`, `<OnStart>`, `<OnAccept>`, `<OnSuccess>`, `<OnExpire>`, `<OnFail>` and `<Branch>`:
 
-`abandon_realm`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `clear_flag`, `declare_war_on_culture_holders`, `expose_secret`, `found_realm`, `give_artifact`, `hire_npc_adventurer`, `name_heir`, `restore_kingdom`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `start_chain`, `start_event`, `unlock_band`, `use_favour`, `wound_troops`.
+`abandon_realm`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `change_settlement_owner`, `clear_flag`, `declare_war_on_culture_holders`, `expose_secret`, `found_realm`, `give_artifact`, `hire_npc_adventurer`, `name_heir`, `restore_kingdom`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `set_npc_adventurer_hostile`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `start_chain`, `start_event`, `unlock_band`, `use_favour`, `wound_troops`.
 
 The attributes each one takes are in `schemas/shared/Scripting.xsd`, and LOA's own content uses every one of them. Search `src/LOA.Content` for `type="add_modifier"` (or any other name) to see it in use.
+
+`flag_count_at_least` checks how many of the space-separated `flags` are active against `value`. `add_gold_by_flags` pays the player `value` gold plus `perFlag` for each active flag. `give_artifact_by_flags` uses that count to index a list of artifact IDs starting at zero. Set `upgradeFlags`, `upgradeAtLeast` and a matching `upgradeArtifacts` list to use an alternate reward table when enough upgrade flags are active.
+
+`spawn_npc_adventurer` with `townCulture="true"` generates a company of the scoped town's native culture. Set `maleLeader="true"` to require a male leader template. An optional `flag` is set only when the company spawns, so a story can use it to settle payment after a successful spawn.
+
+`settlement_owner_is` is the exception: no LOA content uses it yet. `change_settlement_owner` hands Tyal to the player in the `tyal_retaken` ending of `chains/varek.xml`, and to the Grey Wolves in `rival_claims`. Both take a `settlement` scope (a town or castle; villages go with their town) and name the owner with at most one of `scope` (a hero, whose clan takes it; the player when none is given), `clan` (e.g. `clan:clan_s_1`, given to its leader) or `adventurer` (a named NPC adventurer's company, e.g. `loa:ragna_grey_pelt`, while it is out). The effect is skipped, and logged, when the owner can't be found, already holds it, or the settlement is under siege:
+
+```xml
+<Effect type="change_settlement_owner" settlement="tyal" adventurer="loa:ragna_grey_pelt" />
+<Condition type="settlement_owner_is" settlement="tyal" />  <!-- Tyal is the player's -->
+```
+
+`set_npc_adventurer_hostile` puts an NPC adventurer company at war with the player's faction (their kingdom, if they have one), though companies are otherwise kept at peace. Name the company with exactly one of `adventurer` (a named adventurer's id) or `scope` (the hero leading it). `hostile="false"` ends the war. A hostile company can't be hired, and one the player has hired is let go first. The war lasts until an effect ends it or the company is gone, and switching NPC adventurers off ends it too. The `rival_claims` ending of `chains/varek.xml` uses it:
+
+```xml
+<Effect type="set_npc_adventurer_hostile" adventurer="loa:ragna_grey_pelt" />
+```

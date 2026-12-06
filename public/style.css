@@ -106,6 +106,7 @@ select optgroup { color: var(--gold2); }
 /* ---------- lists ---------- */
 .list-h { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
 .list-h .filter-in { width: 220px; }
+.list-h .trig-in { width: auto; min-width: 180px; }
 .rows h3 { margin-top: 18px; }
 .row-card { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-bottom: 6px; color: var(--text); }
 .row-card:hover { border-color: var(--gold); text-decoration: none; }
@@ -198,6 +199,11 @@ table.tiers th, table.tiers td { border: 1px solid var(--line); padding: 6px 10p
 .ctl .hint, .ctl .err { flex-basis: 100%; font-size: 12px; }
 .ctl .hint { color: var(--muted); }
 .ctl .hint:empty, .ctl .err:empty { display: none; }
+.artpick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin-top: 4px; }
+.artslot { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.artimg { width: 156px; height: 114px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; background: #0004; overflow: hidden; }
+.artimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.artpick > .hint { flex-basis: 100%; }
 .kids { margin-left: 6px; }
 details.child { border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; background: #ffffff05; }
 details.child > summary { padding: 6px 10px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
@@ -283,6 +289,7 @@ textarea.code { font-family: Consolas, monospace; font-size: 12.5px; white-space
 .toast { background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--blue); padding: 10px 14px; border-radius: 8px; max-width: 420px; box-shadow: 0 6px 20px #0008; transition: opacity .4s; }
 .toast.ok { border-left-color: var(--green); }
 .toast.error { border-left-color: var(--red); }
+.toast.warn { border-left-color: var(--gold2); }
 .toast.gone { opacity: 0; }
 
 @media (max-width: 1200px) {

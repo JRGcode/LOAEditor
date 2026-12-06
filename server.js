@@ -104,8 +104,14 @@ function layout() {
     }
   }
   if (game && !exists(path.join(game, 'Modules', 'SandBox'))) game = '';
-  return { loa, content, moduleDir, schemas, guide, game, packs: abs(config.packsDir) };
+  // Editing LOA itself: only with "editLoa": true in config.json (no setting shows it, and a fresh
+  // config never has it), and only in the LOA repo, never an installed copy a game update would replace.
+  const loaEditable = config.editLoa === true && content === contentCandidates[0];
+  return { loa, content, loaEditable, moduleDir, schemas, guide, game, packs: abs(config.packsDir) };
 }
+
+/** The folder name saves use for LOA's own content; it can't be a pack folder's name. */
+const LOA_FOLDER = ':loa';
 
 // ---------- helpers ----------
 
@@ -240,7 +246,7 @@ function state() {
     ok: !!L.content,
     schemas,
     guide: exists(L.guide) ? fs.readFileSync(L.guide, 'utf8') : '',
-    loa: L.content ? { folder: 'LOA', packId: 'loa', name: 'LOA', files: readXmlFiles(L.content) } : null,
+    loa: L.content ? { folder: LOA_FOLDER, packId: 'loa', name: 'LOA', editable: !!L.loaEditable, dir: L.loaEditable ? L.content : undefined, files: readXmlFiles(L.content) } : null,
     packs: listPacks(L),
     game: gameData(L.game),
   };
@@ -254,6 +260,11 @@ function backup(file) {
 }
 
 function packContentDir(folder) {
+  if (folder === LOA_FOLDER) {
+    const L = layout();
+    if (!L.loaEditable) throw new Error('LOA\'s own content is read-only here.');
+    return L.content;
+  }
   if (!/^[A-Za-z0-9_.\-]+$/.test(folder || '')) throw new Error('Bad pack folder name.');
   const dir = path.join(layout().packs, folder, 'ModuleData', 'LOA');
   if (!exists(path.join(dir, 'pack.xml'))) throw new Error('No pack in folder ' + folder);
@@ -321,6 +332,7 @@ function makeZip(entries) {
 }
 
 function packRoot(folder) {
+  if (folder === LOA_FOLDER) throw new Error('LOA itself can\'t be packaged or given art here.');
   packContentDir(folder); // checks the name and that it is a pack
   return path.join(layout().packs, folder);
 }
@@ -415,6 +427,34 @@ const actions = {
     return { copied, missing };
   },
 
+  /**
+   * Save a PNG for an art path ("<module>/<path>" without .png). A pack writes into its own module folder;
+   * LOA (only when it is editable here) writes into the repo's _Module folder.
+   */
+  saveArt({ folder, art, data }) {
+    const parts = String(art || '').split('/');
+    if (parts.length < 2 || !parts.every((p) => /^[A-Za-z0-9_\-]+$/.test(p))) throw new Error('Art path: letters, digits, dash and underscore, folders split by "/".');
+    const [mod, ...rest] = parts;
+    const L = layout();
+    let root;
+    if (folder === LOA_FOLDER) {
+      if (!L.loaEditable || !L.moduleDir) throw new Error('LOA\'s own art is read-only here.');
+      if (mod !== 'LOA') throw new Error('LOA\'s art paths start with "LOA/".');
+      root = L.moduleDir;
+    } else {
+      root = packRoot(folder);
+      if (mod !== folder) throw new Error(`This pack's art paths start with "${folder}/".`);
+    }
+    const buf = Buffer.from(String(data || ''), 'base64');
+    if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504e47) throw new Error('That file is not a PNG.');
+    const file = path.join(root, ...rest) + '.png';
+    if (!inside(root, file)) throw new Error('Bad art path.');
+    backup(file);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, buf);
+    return { ok: true, width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  },
+
   /** Name and version the mod, write its README.txt, and zip the whole module folder into exports/. */
   packageMod({ folder, name, version, author, description, contents }) {
     const root = packRoot(folder);
@@ -477,8 +517,8 @@ const actions = {
   openFolder({ folder, exports: ex }) {
     const L = layout();
     if (ex) fs.mkdirSync(EXPORTS_DIR, { recursive: true });
-    const dir = ex ? EXPORTS_DIR : folder ? path.join(L.packs, folder) : L.packs;
-    if (folder && !/^[A-Za-z0-9_.\-]+$/.test(folder)) throw new Error('Bad pack folder name.');
+    const dir = ex ? EXPORTS_DIR : folder === LOA_FOLDER ? packContentDir(folder) : folder ? path.join(L.packs, folder) : L.packs;
+    if (folder && folder !== LOA_FOLDER && !/^[A-Za-z0-9_.\-]+$/.test(folder)) throw new Error('Bad pack folder name.');
     if (!exists(dir)) throw new Error('Folder not found.');
     const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
     execFile(cmd, [dir], () => {});

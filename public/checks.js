@@ -19,6 +19,11 @@ export function schemaProblems(el, decl, out = [], path = '') {
     const typeAttr = t.attrs.find((a) => a.name === 'type');
     const doc = typeAttr?.type.enums.find((e) => e.value === el.getAttribute('type'))?.doc;
     for (const a of scriptAttrsFromDoc(doc)) if (!a.optional && !el.hasAttribute(a.name) && !/\bor\b/.test(doc || '')) out.push({ level: 'warn', msg: `${where} ${el.getAttribute('type')}: usually needs ${a.name}`, el });
+    // who a settlement goes to, or whose company goes to war: LOA takes one name only
+    const type = el.getAttribute('type');
+    const set = (names) => names.filter((n) => el.getAttribute(n));
+    if (['change_settlement_owner', 'settlement_owner_is'].includes(type) && set(['scope', 'clan', 'adventurer']).length > 1) out.push({ level: 'error', msg: `${where} ${type}: name the owner with only one of scope, clan or adventurer (${set(['scope', 'clan', 'adventurer']).join(' and ')} are set).`, el });
+    if (type === 'set_npc_adventurer_hostile' && set(['adventurer', 'scope']).length !== 1) out.push({ level: 'error', msg: `${where} ${type}: needs exactly one of adventurer or scope.`, el });
   }
   const counts = {};
   for (const c of el.children) {
@@ -147,7 +152,7 @@ export function checkPack(src) {
       if (seen.has(e.id + e.list)) add({ level: 'error', msg: `Two entries have the id ${e.id}.` });
       seen.set(e.id + e.list, e);
       const ns = e.id.split(':')[0];
-      const overrides = (S.byId.get(e.id) || []).some((x) => x.source.readonly);
+      const overrides = (S.byId.get(e.id) || []).some((x) => x.source.isLoa);
       if (ns !== src.packId && !overrides) add({ level: 'warn', msg: `${e.id} is not in the pack's namespace (${src.packId}:).` });
     }
     const decl = declFor(e);
@@ -162,6 +167,10 @@ export function checkPack(src) {
           // some attributes (artifacts, purposes) hold several ids
           for (const v of a.value.split(/\s+/)) if (v.includes(':') && !S.byId.has(v)) add({ level: 'error', msg: `${node.nodeName} ${a.name}="${v}": nothing has that id.` });
         }
+        if (a.name === 'clan' && /^clan:/.test(a.value) && S.raw?.game?.clans?.length && !S.raw.game.clans.some((c) => `clan:${c.id}` === a.value)) add({ level: 'warn', msg: `${node.nodeName}: no clan ${a.value} in the game.` });
+        // a script's settlement is a place the story keeps: in a chain it must be one of its SaveScopes
+        if (a.name === 'settlement' && (node.nodeName === 'Condition' || node.nodeName === 'Effect') && !a.value.includes(':') && a.value !== 'town' && e.list === 'Chains/Chain'
+          && ![...e.el.children].some((c) => c.nodeName === 'SaveScope' && c.getAttribute('name') === a.value)) add({ level: 'warn', msg: `${node.getAttribute('type') || node.nodeName}: the story keeps no place called ${a.value}.` });
         if (['settlement', 'suggestedTown', 'spawnNear'].includes(a.name) && /^(town|castle|village|hideout|settlement):/.test(a.value) && S.raw?.game?.settlements.length && !settlementName(a.value)) add({ level: 'warn', msg: `${node.nodeName}: no settlement ${a.value} in the game.` });
       }
     }

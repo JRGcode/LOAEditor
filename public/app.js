@@ -1,7 +1,7 @@
 // LOA Editor: browse LOA's content in a friendly way and make new content packs, above all stories.
 import { S, api, h, escapeHtml as esc, plain, toast, loadSources, buildIndex, KINDS, kindInfo, entriesOfList, lookup, activeSource, dirtyFiles, addTextIds, artUrl } from './core.js';
 import { SchemaSet } from './xsd.js';
-import { serializeDocument, serializeElement, parseXml } from './xml.js';
+import { serializeDocument, serializeKeepingLayout, serializeElement, parseXml } from './xml.js';
 import { overview, eventWindow, richText } from './views.js';
 import { nodeEditor, declFor } from './form.js';
 import { storyBuilder, newStoryDialog, useAsTemplate } from './story.js';
@@ -68,7 +68,7 @@ function entryByKey(key) {
 function renderHeader() {
   const packs = S.sources.filter((s) => !s.readonly);
   const sel = $('#pack');
-  sel.innerHTML = packs.map((p) => `<option value="${esc(p.folder)}">${esc(p.label)} (${esc(p.packId)})</option>`).join('') + '<option value="__new">+ New pack…</option>';
+  sel.innerHTML = packs.map((p) => `<option value="${esc(p.folder)}">${p.isLoa ? "LOA itself (editing on)" : `${esc(p.label)} (${esc(p.packId)})`}</option>`).join('') + '<option value="__new">+ New pack…</option>';
   if (!packs.length) sel.insertAdjacentHTML('afterbegin', '<option value="" selected>No pack yet</option>');
   sel.value = S.activePack || '';
   updateSaveButton();
@@ -85,7 +85,7 @@ function updateSaveButton() {
 S.onDirty = updateSaveButton;
 
 function visible(e) {
-  if (prefs.filter === 'loa') return e.source.readonly;
+  if (prefs.filter === 'loa') return e.source.isLoa;
   if (prefs.filter === 'pack') return e.source.folder === S.activePack;
   return true;
 }
@@ -171,16 +171,16 @@ function home() {
       </div>
       <p class="muted small">${src ? `New content goes into <b>${esc(src.label)}</b> (<code>${esc(src.dir || '')}</code>). Change it in the pack menu at the top.` : 'You have no content pack yet: the first thing you make asks you to create one.'}</p>
     </section>
-    ${src ? `<section><h2>📦 ${esc(src.label)} <span class="muted small">${esc(src.packId)}</span> <button class="mini ghost" id="openFolder">Open folder</button> <button class="mini accent" id="packagePack">📦 Package as a mod</button></h2>
+    ${src ? `<section><h2>📦 ${esc(src.label)} <span class="muted small">${esc(src.packId)}</span> <button class="mini ghost" id="openFolder">Open folder</button> ${src.isLoa ? '' : '<button class="mini accent" id="packagePack">📦 Package as a mod</button>'}</h2>
       <div class="tiles">${KINDS.filter((k) => myCount(k.kind)).map((k) => `<a class="tile" href="#/list/${encodeURIComponent(k.kind)}" data-mine="1">${k.icon} ${esc(k.label)} <b>${myCount(k.kind)}</b></a>`).join('') || '<span class="muted">Empty so far.</span>'}</div></section>` : ''}
     <section><h2>📜 Stories to learn from</h2><div class="story-list"></div></section>
-    <section><h2>Everything LOA has</h2><div class="tiles">${KINDS.map((k) => { const n = S.entries.filter((e) => e.source.readonly && e.list === k.kind).length; return n ? `<a class="tile" href="#/list/${encodeURIComponent(k.kind)}" title="${esc(k.blurb)}">${k.icon} ${esc(k.label)} <b>${n}</b></a>` : ''; }).join('')}</div></section>`;
+    <section><h2>Everything LOA has</h2><div class="tiles">${KINDS.map((k) => { const n = S.entries.filter((e) => e.source.isLoa && e.list === k.kind).length; return n ? `<a class="tile" href="#/list/${encodeURIComponent(k.kind)}" title="${esc(k.blurb)}">${k.icon} ${esc(k.label)} <b>${n}</b></a>` : ''; }).join('')}</div></section>`;
   const list = box.querySelector('.story-list');
   for (const e of entriesOfList('Chains/Chain')) {
     const stages = e.el.querySelectorAll(':scope > Stage').length;
-    const card = h(`<div class="story-card"><div><a href="#/e/${encodeURIComponent(keyOf(e))}/story"><b>${esc(e.label)}</b></a> <span class="badge ${e.source.readonly ? 'loa' : 'mine'}">${esc(e.source.label)}</span>
+    const card = h(`<div class="story-card"><div><a href="#/e/${encodeURIComponent(keyOf(e))}/story"><b>${esc(e.label)}</b></a> <span class="badge ${e.source.isLoa ? 'loa' : 'mine'}">${esc(e.source.label)}</span>
       <div class="muted small">${esc(plain(e.el.getAttribute('journalText')).slice(0, 160))}</div><div class="muted small">${stages} stages</div></div></div>`);
-    if (e.source.readonly) {
+    if (e.source.isLoa) {
       const b = h('<button class="mini">Use as template</button>');
       b.onclick = () => useAsTemplate(e, ctx);
       card.appendChild(b);
@@ -212,35 +212,54 @@ function artOf(e) {
 function entryRow(e) {
   const trig = e.list === 'Events/Event' ? (e.el.getAttribute('trigger') === 'followup' ? '<span class="chip scene">scene</span>' : `<span class="chip">${esc(e.el.getAttribute('trigger') || 'daily')}</span>`) : '';
   const rarity = e.el.getAttribute('rarity') ? `<span class="chip rarity-${esc(e.el.getAttribute('rarity'))}">${esc(e.el.getAttribute('rarity'))}</span>` : '';
-  const override = !e.source.readonly && (S.byId.get(e.id) || []).some((x) => x.source.readonly) ? '<span class="chip warnchip">replaces LOA\'s</span>' : '';
+  const override = !e.source.isLoa && (S.byId.get(e.id) || []).some((x) => x.source.isLoa) ? '<span class="chip warnchip">replaces LOA\'s</span>' : '';
   const dirty = e.file.dirty ? '<span class="dot" title="Unsaved"></span>' : '';
   return `<a class="row-card" href="#/e/${encodeURIComponent(keyOf(e))}/${e.list === 'Chains/Chain' ? 'story' : 'overview'}">
     <div class="thumb">${artOf(e)}</div>
     <div class="grow"><div><b>${esc(e.label)}</b> ${dirty} ${trig} ${rarity} ${override}</div><div class="muted small">${esc(e.id)}</div><div class="small">${esc(summaryOf(e))}</div></div>
-    <span class="badge ${e.source.readonly ? 'loa' : 'mine'}">${esc(e.source.label)}</span>
+    <span class="badge ${e.source.isLoa ? 'loa' : 'mine'}">${esc(e.source.label)}</span>
   </a>`;
 }
+
+// the trigger picked in the events list, kept while you move around the editor
+let eventTrigger = '';
+const triggerOf = (e) => e.el.getAttribute('trigger') || 'daily';
 
 function listView(kind) {
   const info = kindInfo(kind);
   const all = entriesOfList(kind).filter(visible);
+  const isEvents = kind === 'Events/Event';
+  let trigSel = '';
+  if (isEvents) {
+    const counts = new Map();
+    for (const e of all) counts.set(triggerOf(e), (counts.get(triggerOf(e)) || 0) + 1);
+    if (eventTrigger && !counts.has(eventTrigger)) eventTrigger = '';
+    const names = [...counts.keys()].sort((a, b) => (a === 'followup') - (b === 'followup') || a.localeCompare(b));
+    trigSel = `<select class="trig-in" title="Show only events with this trigger"><option value="">All triggers (${all.length})</option>${names.map((t) => `<option value="${esc(t)}"${t === eventTrigger ? ' selected' : ''}>${t === 'followup' ? 'followup (scenes)' : esc(t)} (${counts.get(t)})</option>`).join('')}</select>`;
+  }
   const box = h(`<div class="list">
     <header class="list-h"><div><h1>${info.icon} ${esc(info.label)}</h1><p class="muted">${esc(info.blurb)}</p></div>
-      <div class="btnrow"><input class="filter-in" placeholder="Filter…"><button class="primary" id="newHere">+ New ${esc(info.one)}</button></div></header>
+      <div class="btnrow">${trigSel}<input class="filter-in" placeholder="Filter…"><button class="primary" id="newHere">+ New ${esc(info.one)}</button></div></header>
     <div class="rows"></div></div>`);
   const rows = box.querySelector('.rows');
-  const draw = (q) => {
-    const ql = q.toLowerCase();
-    const list = all.filter((e) => !q || e.label.toLowerCase().includes(ql) || e.id.includes(ql) || summaryOf(e).toLowerCase().includes(ql));
+  const fin = box.querySelector('.filter-in');
+  const draw = () => {
+    const q = fin.value, ql = q.toLowerCase();
+    const list = all.filter((e) => (!q || e.label.toLowerCase().includes(ql) || e.id.includes(ql) || summaryOf(e).toLowerCase().includes(ql)) && (!isEvents || !eventTrigger || triggerOf(e) === eventTrigger));
     // group events into random ones and scenes
-    if (kind === 'Events/Event') {
-      const scenes = list.filter((e) => e.el.getAttribute('trigger') === 'followup');
-      const rnd = list.filter((e) => e.el.getAttribute('trigger') !== 'followup');
-      rows.innerHTML = `<h3>🎲 Random events (${rnd.length})</h3>${rnd.map(entryRow).join('')}<h3>🎬 Scenes (${scenes.length})</h3>${scenes.map(entryRow).join('')}`;
+    if (isEvents) {
+      const scenes = list.filter((e) => triggerOf(e) === 'followup');
+      const rnd = list.filter((e) => triggerOf(e) !== 'followup');
+      rows.innerHTML = [
+        rnd.length || !eventTrigger ? `<h3>🎲 Random events (${rnd.length})</h3>${rnd.map(entryRow).join('')}` : '',
+        scenes.length || !eventTrigger ? `<h3>🎬 Scenes (${scenes.length})</h3>${scenes.map(entryRow).join('')}` : '',
+      ].join('') || '<p class="muted">Nothing matches.</p>';
     } else rows.innerHTML = list.map(entryRow).join('') || '<p class="muted">Nothing here yet.</p>';
   };
-  draw('');
-  box.querySelector('.filter-in').oninput = (ev) => draw(ev.target.value);
+  draw();
+  fin.oninput = draw;
+  const ts = box.querySelector('.trig-in');
+  if (ts) ts.onchange = () => { eventTrigger = ts.value; draw(); };
   box.querySelector('#newHere').onclick = () => newEntryDialog(kind, ctx);
   return box;
 }
@@ -261,18 +280,18 @@ function entryView(e, tab) {
     <header class="entry-h">
       <div><div class="crumbs"><a href="#/list/${encodeURIComponent(e.list)}">${info.icon} ${esc(info.label)}</a></div>
       <h1>${esc(e.label)}</h1>
-      <div class="muted small"><code>${esc(e.id || '(no id)')}</code> · <span class="badge ${e.source.readonly ? 'loa' : 'mine'}">${esc(e.source.label)}</span> · ${esc(e.file.path)}${e.file.dirty ? ' · <b class="warn">unsaved</b>' : ''}</div></div>
+      <div class="muted small"><code>${esc(e.id || '(no id)')}</code> · <span class="badge ${e.source.isLoa ? 'loa' : 'mine'}">${esc(e.source.label)}</span> · ${esc(e.file.path)}${e.file.dirty ? ' · <b class="warn">unsaved</b>' : ''}</div></div>
       <div class="btnrow actions"></div>
     </header>
     <nav class="tabs">${tabs.map(([k, l]) => `<a href="#/e/${encodeURIComponent(keyOf(e))}/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav>
     <div class="tab-body"></div></div>`);
   const actions = box.querySelector('.actions');
   if (e.source.readonly || e.source.folder !== S.activePack) {
-    const b = h(`<button class="${e.source.readonly ? 'primary' : ''}">⧉ Copy to my pack</button>`);
+    const b = h(`<button class="${e.source.isLoa && e.source.readonly ? 'primary' : ''}">⧉ Copy to my pack</button>`);
     b.onclick = () => copyEntryDialog(e, ctx);
     actions.appendChild(b);
   }
-  if (!e.source.readonly && e.id) {
+  if (!e.source.readonly && !e.source.isLoa && e.id) {
     const pk = h(`<button class="accent" title="Make a mod with this ${esc(kindInfo(e.kind).one)} and what it needs">📦 Package as a mod</button>`);
     pk.onclick = () => packageDialog(ctx, [e]);
     actions.appendChild(pk);
@@ -379,7 +398,7 @@ async function saveAll() {
   for (const f of files) {
     if (f.source.readonly || !f.doc) continue;
     try {
-      const text = serializeDocument(f.doc);
+      const text = f.text && !f.isNew ? serializeKeepingLayout(f.doc, f.text) : serializeDocument(f.doc);
       await api('saveFile', { folder: f.source.folder, file: f.path, text });
       f.text = text;
       f.dirty = false;

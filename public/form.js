@@ -1,6 +1,6 @@
 // The Edit tab: a form built from LOA's schemas. Every field shows its help text, enums become drop-downs,
 // ids get suggestions, and conditions and effects only show the fields their type uses.
-import { S, h, escapeHtml as esc, plain, textId, isLocalizable, suggestions, markDirty, humanise } from './core.js';
+import { S, h, escapeHtml as esc, plain, textId, isLocalizable, suggestions, markDirty, humanise, api, toast, artUrl, bumpArt } from './core.js';
 import { checkValue, isNumericType, scriptAttrsFromDoc } from './xsd.js';
 import { scriptLine, nodeTitle } from './views.js';
 
@@ -56,7 +56,7 @@ function visibleAttrs(el, decl) {
   }
   const typeAttr = declared.find((a) => a.name === 'type');
   const doc = typeAttr?.type.enums.find((e) => e.value === el.getAttribute('type'))?.doc || '';
-  const listed = scriptAttrsFromDoc(doc).map((a) => a.name);
+  const listed = scriptAttrsFromDoc(doc, declared.map((a) => a.name)).map((a) => a.name);
   const names = ['type', ...listed];
   for (const a of el.attributes) if (!names.includes(a.name)) names.push(a.name);
   return names;
@@ -110,7 +110,7 @@ function attrRow(el, a, ctx, rerender) {
   } else {
     input = h('<input type="text" spellcheck="false">');
     input.value = value;
-    const sugg = suggestions(tag, a.name);
+    const sugg = suggestions(tag, a.name, el);
     for (const e of enums) sugg.set(e.value, e.doc?.slice(0, 60) || '');
     if (sugg.size) {
       const id = 'dl' + dlCount++;
@@ -146,12 +146,90 @@ function attrRow(el, a, ctx, rerender) {
     if (structural) rerender();
   };
   input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', commit);
+  if (a.name === 'art' && input.tagName === 'INPUT') ctl.appendChild(artPicker(el, input, ctx));
   if (!ctx.readonly && !a.required && has && (a.unknown || isScript(el))) {
     const x = h('<button class="mini ghost" title="Remove this field">✕</button>');
     x.onclick = () => { el.removeAttribute(a.name); changed(ctx, true); rerender(); };
     ctl.appendChild(x);
   }
   return row;
+}
+
+// ---------- art ----------
+
+// where new pictures go, by what they are for, and the size LOA draws them at
+const ART_DIRS = { Upgrade: 'camp', Attachment: 'attachment', Purpose: 'purpose', Event: 'event', Decision: 'decision', Start: 'start', Artifact: 'artifact', ArtifactType: 'artifact', Contract: 'contract' };
+const ART_SIZES = { Upgrade: [260, 190], Attachment: [96, 96], Purpose: [96, 96] };
+
+const artModule = (src) => (src.isLoa ? 'LOA' : src.folder);
+
+function defaultArt(el, src) {
+  const dir = ART_DIRS[el.nodeName] || el.nodeName.toLowerCase();
+  const name = (el.getAttribute('id') || el.getAttribute('name') || '').split(':').pop().replace(/[^A-Za-z0-9_\-]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'art_' + Date.now();
+  return src.isLoa ? `LOA/LoaArt/${dir}/${name}` : `${src.folder}/GUI/Art/${dir}/${name}`;
+}
+
+const readBase64 = (file) => new Promise((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).replace(/^data:[^,]*,/, ''));
+  r.onerror = () => fail(r.error);
+  r.readAsDataURL(file);
+});
+
+/** Previews of an art path, with a button to save a PNG there. A camp building also gets its under-construction picture. */
+function artPicker(el, input, ctx) {
+  const src = ctx.file?.source;
+  const canEdit = !ctx.readonly && !!src;
+  const building = el.nodeName === 'Upgrade';
+  const slots = building ? [{ label: 'Built', suffix: '' }, { label: 'Under construction', suffix: '_building' }] : [{ label: 'Picture', suffix: '' }];
+  const size = ART_SIZES[el.nodeName];
+  const box = h('<div class="artpick"></div>');
+  const draw = () => {
+    const p = input.value.trim();
+    box.innerHTML = '';
+    for (const s of slots) {
+      const slot = h(`<div class="artslot"><div class="artimg"><span class="muted small">No picture yet</span></div><div class="small">${esc(s.label)}</div></div>`);
+      if (p) {
+        const img = new Image();
+        img.onload = () => { slot.querySelector('.artimg').replaceChildren(img); img.title = `${p + s.suffix}.png, ${img.naturalWidth} x ${img.naturalHeight}`; };
+        img.src = artUrl(p + s.suffix);
+      }
+      if (canEdit) {
+        const btn = h('<button class="mini">Choose PNG…</button>');
+        const file = h('<input type="file" accept="image/png,.png" hidden>');
+        btn.onclick = () => file.click();
+        file.onchange = () => file.files[0] && upload(s, file.files[0]);
+        slot.append(btn, file);
+      }
+      box.appendChild(slot);
+    }
+    const notes = [];
+    if (size) notes.push(`${size[0]} x ${size[1]} PNG${building ? 's' : ''}.`);
+    if (building) notes.push('The under-construction picture shows while a level is being built: the same path with _building on the end.');
+    if (canEdit && !p) notes.push('Choosing a picture fills in the path.');
+    if (notes.length) box.appendChild(h(`<div class="hint">${esc(notes.join(' '))}</div>`));
+  };
+  const upload = async (slot, file) => {
+    try {
+      let p = input.value.trim();
+      const own = p.startsWith(artModule(src) + '/');
+      if (p && !own) {
+        // the path points at another module's picture: a new one goes into ours
+        if (slot.suffix) throw new Error(`The built picture comes from ${p.split('/')[0]}. Choose your own built picture first, then the under-construction one.`);
+        p = defaultArt(el, src);
+      }
+      if (!p) p = defaultArt(el, src);
+      const r = await api('saveArt', { folder: src.folder, art: p + slot.suffix, data: await readBase64(file) });
+      bumpArt(p + slot.suffix);
+      if (input.value.trim() !== p) { input.value = p; input.dispatchEvent(new Event('input')); }
+      draw();
+      const off = size && (r.width !== size[0] || r.height !== size[1]);
+      toast(`Saved ${p + slot.suffix}.png (${r.width} x ${r.height})${off ? `. LOA expects ${size[0]} x ${size[1]}.` : '.'}`, off ? 'warn' : 'ok');
+    } catch (e) { toast(e.message, 'error'); }
+  };
+  input.addEventListener('change', draw);
+  draw();
+  return box;
 }
 
 export function autosize(ta) {

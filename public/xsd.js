@@ -264,13 +264,18 @@ export function checkValue(value, t) {
 }
 
 /** The attribute names a condition or effect type's documentation lists ("Attributes: value, [scope]."). */
-export function scriptAttrsFromDoc(doc) {
+export function scriptAttrsFromDoc(doc, known) {
   // a parenthesised note is taken whole, so an "e.g." inside it doesn't end the list
   const m = (doc || '').match(/Attributes?:\s*((?:\([^)]*\)|[^.(])*)\./);
-  if (!m) return [];
+  if (!m) {
+    // no list: the declared attributes the text mentions, all optional
+    if (!known || !doc) return [];
+    // (attributes that are also ordinary words, "when" and "flag", are left to the list docs)
+    return known.filter((n) => !['type', 'when', 'flag'].includes(n) && new RegExp(`\\b${n}\\b`).test(doc)).map((name) => ({ name, optional: true }));
+  }
   const out = [];
-  // strip parenthesised notes, then take the words, marking [optional] ones
-  const s = m[1].replace(/\([^)]*\)/g, '');
+  // strip parenthesised notes and "(at most) one of", then take the words, marking [optional] ones
+  const s = m[1].replace(/\([^)]*\)/g, '').replace(/\b(?:(?:at most|at least|exactly)\s+)?one of\b/g, '');
   for (const part of s.split(/,|\bor\b|\band\b/)) {
     const w = part.trim().match(/^\[?([a-z_][A-Za-z_]*)\]?/);
     if (w && !out.some((o) => o.name === w[1])) out.push({ name: w[1], optional: /^\s*\[/.test(part) });

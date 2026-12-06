@@ -13,6 +13,7 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="daily"><xs:annotation><xs:documentation>Rolled each day.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="settlement_entered"><xs:annotation><xs:documentation>Rolled when the player enters a settlement. Its "town" settlement scope is that settlement.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="town_wait"><xs:annotation><xs:documentation>Rolled on the daily tick while the player is actively waiting in a town. Its "town" settlement scope is that town.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="battle_won"><xs:annotation><xs:documentation>Rolled after a battle the player's side won.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="battle_lost"><xs:annotation><xs:documentation>Rolled after a battle the player's side lost.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="contract_finished"><xs:annotation><xs:documentation>Rolled when a contract ends.</xs:documentation></xs:annotation></xs:enumeration>
@@ -116,6 +117,9 @@
     <xs:attribute name="text" type="xs:string" />
     <xs:attribute name="art" type="xs:string">
       <xs:annotation><xs:documentation>The picture behind the characters, 760x760, e.g. "MyPack/Art/ford". A default is used if left out.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="waitForSettlement" type="xs:string">
+      <xs:annotation><xs:documentation>For a queued follow-up, the settlement scope where the scene can open. It stays queued while the player is elsewhere or ShowIf fails.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="fallbackArt" type="xs:string">
       <xs:annotation><xs:documentation>Optional second background path to try before the default.</xs:documentation></xs:annotation>

@@ -4,7 +4,7 @@
   (recruitable="true", the default), rewards hand them out, and the unlock_band effect opens any band to the
   player. A band can't be merged: replace it whole, or remove it with mode="remove".
   Troop ids are checked against the game once every pack has loaded; a band with a missing troop is
-  logged and skipped.
+  logged and skipped (quietly, if it is optional="true").
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
   <xs:include schemaLocation="shared/Scripting.xsd" />
@@ -54,6 +54,9 @@
             </xs:attribute>
             <xs:attribute name="name" type="xs:string">
               <xs:annotation><xs:documentation>Display name with a text id, e.g. "{=mypack_band_legionaries}Legionaries". Leave out to use the troop's name.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="optional" type="xs:boolean">
+              <xs:annotation><xs:documentation>true if the troop may not be in every game, such as a DLC's or another mod's troop: when the game has no such troop the band is skipped quietly instead of logged as an error. Default false.</xs:documentation></xs:annotation>
             </xs:attribute>
             <xs:attribute name="setting" type="xs:string">
               <xs:annotation><xs:documentation>The setting the band belongs to, e.g. "calradia", so overhauls can switch it off.</xs:documentation></xs:annotation>

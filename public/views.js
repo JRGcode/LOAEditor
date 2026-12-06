@@ -40,6 +40,34 @@ function modifierLine(el) {
 
 // ---------- conditions and effects as sentences ----------
 
+/** A settlement attribute: a scope the story keeps ("tyal" → Tyal), "town" (where the player is), or a game id. */
+function placeTxt(el, attr = 'settlement') {
+  const v = el.getAttribute(attr) || 'town';
+  if (v.includes(':')) return `<b>${esc(settlementName(v) || v)}</b>`;
+  // the story it is in, or the stories that show the event it is in
+  const ev = el.closest?.('Event');
+  const chains = [el.closest?.('Chain'), ...(ev ? (S.usedBy.get(ev.getAttribute('id')) || []).filter((u) => u.entry.list === 'Chains/Chain').map((u) => u.entry.el) : [])].filter(Boolean);
+  const kept = chains.flatMap((ch) => [...ch.children]).find((c) => c.nodeName === 'SaveScope' && c.getAttribute('name') === v && c.getAttribute('settlement'));
+  if (kept) return `<b>${esc(settlementName(kept.getAttribute('settlement')) || v)}</b>`;
+  return v === 'town' ? 'the town' : `<span class="var">{${esc(v.toUpperCase())}}</span>`;
+}
+
+const clanTxt = (id) => {
+  const c = S.raw?.game?.clans?.find((x) => `clan:${x.id}` === id || x.id === id);
+  return `<b>${esc(c ? c.name : id)}</b>`;
+};
+
+/** Who a settlement goes to, or must belong to: an adventurer's company, a clan, a scoped hero's clan, or the player's. */
+function ownerTxt(el) {
+  if (el.getAttribute('adventurer')) return `${idLink(el.getAttribute('adventurer'))}'s company`;
+  if (el.getAttribute('clan')) return clanTxt(el.getAttribute('clan'));
+  if (el.getAttribute('scope')) return `<span class="var">{${esc(el.getAttribute('scope').replace(/^scope:/, '').toUpperCase())}}</span>'s clan`;
+  return 'your clan';
+}
+
+const flagList = (v) => (v || '').split(/\s+/).filter(Boolean).map((f) => `<code>${esc(f)}</code>`).join(', ');
+const idList = (v) => (v || '').split(/\s+/).filter(Boolean).map((id) => idLink(id)).join(', ');
+
 const COND = {
   gold_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> gold`,
   men_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> healthy men`,
@@ -60,6 +88,10 @@ const COND = {
   chain_ended: (e) => `Story ${idLink(e.getAttribute('chain'))} has ended${e.getAttribute('result') ? ` with <b>${esc(e.getAttribute('result'))}</b>` : ''}`,
   band_unlocked: (e) => `Band ${idLink(e.getAttribute('band'))} is unlocked`,
   clan_tier_at_least: (e) => `Clan tier is at least <b>${esc(e.getAttribute('value'))}</b>`,
+  settlement_owner_is: (e) => `${placeTxt(e)} is held by ${ownerTxt(e)}`,
+  town_culture_is: (e) => `${placeTxt(e)} is a <b>${esc((e.getAttribute('value') || '').replace(/^culture:/, ''))}</b> town`,
+  settlement_at_war: (e) => `${placeTxt(e)}'s faction is at war`,
+  flag_count_at_least: (e) => `At least <b>${esc(e.getAttribute('value'))}</b> of these flags are set: ${flagList(e.getAttribute('flags'))}`,
   rare_window: (e) => `Only ${esc(e.getAttribute('days'))} day(s) in every ${esc(e.getAttribute('every'))}`,
 };
 
@@ -80,6 +112,20 @@ const EFF = {
   wound_troops: (e) => `Wound <b>${Math.round(num(e.getAttribute('share')) * 100)}%</b> of the troops`,
   spawn_party: (e) => `Spawn the party ${idLink(e.getAttribute('spawn'))}${e.getAttribute('tier') ? ` (tier ${esc(e.getAttribute('tier'))})` : ''}`,
   unlock_band: (e) => `Unlock the band ${idLink(e.getAttribute('band'))}`,
+  change_settlement_owner: (e) => `Hand ${placeTxt(e)} and its villages to ${ownerTxt(e)} <span class="muted">(skipped if it is under siege or already theirs)</span>`,
+  set_npc_adventurer_hostile: (e) => {
+    const who = e.getAttribute('adventurer') ? `${idLink(e.getAttribute('adventurer'))}'s company`
+      : e.getAttribute('scope') ? `<span class="var">{${esc(e.getAttribute('scope').replace(/^scope:/, '').toUpperCase())}}</span>'s company` : 'An NPC adventurer company (none named)';
+    return e.getAttribute('hostile') === 'false' ? `${who} makes peace with you` : `${who} goes to <b class="neg">war</b> with you`;
+  },
+  spawn_npc_adventurer: (e) => {
+    const who = e.getAttribute('adventurer') ? `${idLink(e.getAttribute('adventurer'))}'s company` : e.getAttribute('townCulture') === 'true' ? "a company of the town's culture" : `a new company${e.getAttribute('culture') ? ` (${esc(e.getAttribute('culture'))})` : ''}`;
+    const where = e.getAttribute('settlement') ? ` at ${placeTxt(e)}` : '';
+    return `Spawn ${who}${where}${e.getAttribute('maleLeader') === 'true' ? ', led by a man' : ''}${e.getAttribute('flag') ? `, then set <code>${esc(e.getAttribute('flag'))}</code>` : ''}`;
+  },
+  hire_npc_adventurer: (e) => `Hire the company${e.getAttribute('free') === 'true' ? ' for free' : ''}`,
+  add_gold_by_flags: (e) => `Gain <b class="pos">${esc(e.getAttribute('value') || '0')}</b> gold, plus <b class="pos">${esc(e.getAttribute('perFlag') || '0')}</b> for each of these flags set: ${flagList(e.getAttribute('flags'))}`,
+  give_artifact_by_flags: (e) => `Gain one of ${idList(e.getAttribute('artifacts'))}, by how many of ${flagList(e.getAttribute('flags'))} are set${e.getAttribute('upgradeArtifacts') ? `; with at least <b>${esc(e.getAttribute('upgradeAtLeast') || '1')}</b> of ${flagList(e.getAttribute('upgradeFlags'))}, one of ${idList(e.getAttribute('upgradeArtifacts'))} instead` : ''}`,
   add_favour: (e) => `They owe a ${esc(e.getAttribute('strength') || 'minor')} favour`,
 };
 
@@ -89,11 +135,14 @@ function genericScript(el) {
   return `<b>${esc(humanise(el.getAttribute('type') || el.nodeName))}</b> ${attrs}`;
 }
 
+// types whose sentence already names the scoped hero
+const SCOPE_IN_TEXT = new Set(['change_settlement_owner', 'settlement_owner_is', 'set_npc_adventurer_hostile']);
+
 export function scriptLine(el) {
   const type = el.getAttribute('type');
   const table = el.nodeName === 'Condition' ? COND : EFF;
   try {
-    return (table[type] ? table[type](el) : genericScript(el)) + (table[type] ? scopeTxt(el) : '');
+    return (table[type] ? table[type](el) : genericScript(el)) + (table[type] && !SCOPE_IN_TEXT.has(type) ? scopeTxt(el) : '');
   } catch {
     return genericScript(el);
   }
@@ -260,6 +309,7 @@ function eventView(entry) {
   ${eventWindow(el)}
   <div class="facts">
     <span class="chip big ${trig === 'followup' ? 'scene' : ''}">${trig === 'followup' ? '🎬 Scene (only shown by a story, decision or effect)' : `🎲 Random: ${esc(humanise(trig))}`}</span>
+    ${el.getAttribute('waitForSettlement') ? `<span class="chip big">📍 Waits until you are in ${placeTxt(el, 'waitForSettlement')}</span>` : ''}
     ${chips(el, ['category', 'weight', 'cooldownDays', 'actor', 'setting'])}
   </div>
   ${scopes.length ? `<div class="gsec"><div class="gsec-h">Characters</div><ul class="script">${scopes.map((s) => `<li><span class="var">{${esc(s.getAttribute('name').toUpperCase())}}</span> is ${esc(humanise(s.getAttribute('pick')))}${s.getAttribute('optional') === 'true' ? ' (optional)' : ''}${s.children.length ? scriptList(s) : ''}</li>`).join('')}</ul></div>` : ''}
@@ -520,7 +570,7 @@ function linksSection(entry) {
   if (!uses.length && !used.length) return '';
   const dedupe = (arr) => [...new Map(arr.map((u) => [u.entry.id + u.entry.source.key, u])).values()];
   return `<div class="links">
-    ${used.length ? `<div><div class="gsec-h">Used by</div><ul class="script">${dedupe(used).map((u) => `<li>${esc(kindInfo(u.entry.kind).one)}: ${idLink(u.entry.id)} <span class="muted">${u.entry.source.readonly ? '' : '(' + esc(u.entry.source.label) + ')'}</span></li>`).join('')}</ul></div>` : ''}
+    ${used.length ? `<div><div class="gsec-h">Used by</div><ul class="script">${dedupe(used).map((u) => `<li>${esc(kindInfo(u.entry.kind).one)}: ${idLink(u.entry.id)} <span class="muted">${u.entry.source.isLoa ? '' : '(' + esc(u.entry.source.label) + ')'}</span></li>`).join('')}</ul></div>` : ''}
     ${uses.length ? `<div><div class="gsec-h">Uses</div><ul class="script">${uses.map((u) => `<li>${esc(kindInfo(lookup(u.id).kind).one)}: ${idLink(u.id)}</li>`).join('')}</ul></div>` : ''}
   </div>`;
 }

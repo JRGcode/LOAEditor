@@ -24,7 +24,10 @@ export async function api(name, body) {
   return data;
 }
 
-export const artUrl = (p) => (p ? '/art/' + p.split('/').map(encodeURIComponent).join('/') : '');
+// art saved this session gets a fresh URL, so a page that already showed the old picture loads the new one
+const artVersions = new Map();
+export const bumpArt = (p) => artVersions.set(p, (artVersions.get(p) || 0) + 1);
+export const artUrl = (p) => (p ? '/art/' + p.split('/').map(encodeURIComponent).join('/') + (artVersions.has(p) ? '?v=' + artVersions.get(p) : '') : '');
 
 // ---------- the kinds of content ----------
 
@@ -86,7 +89,8 @@ export function makeFile(source, path, text) {
 export function loadSources(raw) {
   const sources = [];
   if (raw.loa) {
-    const src = { key: 'loa', label: 'LOA', packId: 'loa', folder: null, readonly: true, files: [] };
+    // LOA is read-only unless the server says this copy may edit it (editLoa in config.json, the repo only)
+    const src = { key: 'loa', label: 'LOA', packId: 'loa', folder: raw.loa.folder, isLoa: true, readonly: !raw.loa.editable, files: [], dir: raw.loa.dir };
     src.files = raw.loa.files.map((f) => makeFile(src, f.path, f.text));
     sources.push(src);
   }
@@ -96,7 +100,7 @@ export function loadSources(raw) {
     sources.push(src);
   }
   S.sources = sources;
-  if (!sources.some((s) => s.folder === S.activePack)) S.activePack = sources.find((s) => !s.readonly)?.folder || null;
+  if (!sources.some((s) => s.folder === S.activePack)) S.activePack = (sources.find((s) => !s.readonly && !s.isLoa) || sources.find((s) => !s.readonly))?.folder || null;
 }
 
 export const activeSource = () => (S.activePack && S.sources.find((s) => !s.readonly && s.folder === S.activePack)) || null;
@@ -139,7 +143,7 @@ export function buildIndex() {
       // learn which attributes carry text ids and which values are in use
       for (const node of root.querySelectorAll('*')) {
         for (const a of node.attributes) {
-          if (src.readonly && a.value.startsWith('{=')) localizable.add(`${node.nodeName}@${a.name}`);
+          if (src.isLoa && a.value.startsWith('{=')) localizable.add(`${node.nodeName}@${a.name}`);
           if (!seen.has(a.name)) seen.set(a.name, new Map());
           const m = seen.get(a.name);
           m.set(a.value, (m.get(a.value) || 0) + 1);
@@ -190,7 +194,7 @@ export function usesOf(entry) {
 export function lookup(id) {
   const list = S.byId.get(id);
   if (!list) return null;
-  return list.find((e) => e.source.folder === S.activePack) || list.find((e) => !e.source.readonly) || list[0];
+  return list.find((e) => e.source.folder === S.activePack) || list.find((e) => !e.source.isLoa) || list[0];
 }
 
 export function entriesOfList(list) {
@@ -300,19 +304,49 @@ export const REF_ATTRS = {
   band: ['Bands/Band'], decision: ['Decisions/Decision'], secret: ['Secrets/Secret'], rewards: ['Rewards/RewardTable'],
   purpose: ['Camp/Purpose'], officer: ['Camp/Officer'], upgrade: ['Camp/Upgrade'], adventurer: ['Adventurers/Adventurer', 'Adventurers/Job'],
   goal: ['Adventurers/Goal'], dialogue: ['Dialogues/Dialogue'], start: ['Starts/Start'], trait: ['Traits/LeveledTrait'],
-  artifacts: ['Artifacts/Artifact'], purposes: ['Camp/Purpose'], fallbackSpawn: ['Spawns/Spawn'], archetype: ['CompanionArchetypes/Archetype'],
+  artifacts: ['Artifacts/Artifact'], upgradeArtifacts: ['Artifacts/Artifact'], purposes: ['Camp/Purpose'], fallbackSpawn: ['Spawns/Spawn'], archetype: ['CompanionArchetypes/Archetype'],
 };
 
 export function refListsFor(tag, attr) {
   if (attr === 'category' && tag === 'Event') return ['Events/Category'];
   if (attr === 'type' && ['Artifact', 'ArtifactCommission'].includes(tag)) return ['Artifacts/ArtifactType'];
   if (attr === 'template' && tag === 'Spawn') return ['Bands/Band'];
+  // scripts name a named NPC adventurer, never a job
+  if (attr === 'adventurer' && (tag === 'Condition' || tag === 'Effect')) return ['Adventurers/Adventurer'];
   return REF_ATTRS[attr] || null;
 }
 
 /** Suggestions for an attribute: ids it can refer to, game objects, and values used elsewhere. */
-export function suggestions(tag, attr) {
+/**
+ * The scope names an element can use: its chain's kept characters or places, its event's characters, the scopes of
+ * the stories that show that event, and "town" for places.
+ */
+function scopeNames(el, places) {
+  const out = new Map();
+  if (places) out.set('town', 'the town the player is in, or the one the event fired in');
+  const add = (root) => {
+    for (const c of root?.children || []) {
+      if ((c.nodeName !== 'SaveScope' && c.nodeName !== 'Scope') || !c.getAttribute('name')) continue;
+      const place = c.getAttribute('settlement');
+      if (!!place === places) out.set(c.getAttribute('name'), place ? settlementName(place) || place : humanise(c.getAttribute('pick') || ''));
+    }
+  };
+  add(el.closest('Chain'));
+  const ev = el.closest('Event');
+  if (ev) {
+    add(ev);
+    for (const u of S.usedBy.get(ev.getAttribute('id')) || []) if (u.entry.list === 'Chains/Chain') add(u.entry.el);
+  }
+  return out;
+}
+
+export function suggestions(tag, attr, el) {
   const out = new Map(); // value → label
+  // scripts and an event's waitForSettlement name scopes, not game ids
+  const script = tag === 'Condition' || tag === 'Effect';
+  if (el?.closest && ((script && (attr === 'settlement' || attr === 'scope')) || (tag === 'Event' && attr === 'waitForSettlement'))) {
+    for (const [k, v] of scopeNames(el, attr !== 'scope')) out.set(k, v);
+  }
   const lists = refListsFor(tag, attr);
   if (lists) for (const e of S.entries) if (lists.includes(e.list) && e.id) out.set(e.id, e.label);
   const g = S.raw?.game;
@@ -323,13 +357,13 @@ export function suggestions(tag, attr) {
     if (g?.cultures?.length) for (const c of g.cultures) out.set(c.id, c.name + (c.dlc ? ` (${c.dlc})` : ''));
     else for (const c of CULTURES) out.set(c, '');
   }
-  if (attr === 'settlement' && g) for (const s of g.settlements) if (s.kind !== 'hideout') out.set(`${s.kind}:${s.id}`, placeLabel(s));
+  if (attr === 'settlement' && g && !script) for (const s of g.settlements) if (s.kind !== 'hideout') out.set(`${s.kind}:${s.id}`, placeLabel(s));
   if (attr === 'suggestedTown' && g) for (const s of g.settlements) if (s.kind === 'town') out.set(`town:${s.id}`, placeLabel(s));
   if (attr === 'clan' && g) for (const c of g.clans) out.set(`clan:${c.id}`, c.name);
   if (attr === 'template' && g) for (const t of g.partyTemplates) out.set(`party_template:${t}`, '');
   const seen = S.seenValues.get(attr);
   if (seen && !['text', 'title', 'tooltip', 'resultText', 'failText', 'description', 'story', 'journalText', 'id', 'name'].includes(attr)) {
-    for (const v of seen.keys()) if (!out.has(v) && v.length < 80 && !v.startsWith('{=')) out.set(v, '');
+    for (const v of seen.keys()) if (!out.has(v) && v.length < 80 && !v.startsWith('{=') && !(script && attr === 'settlement' && v.includes(':'))) out.set(v, '');
   }
   return out;
 }

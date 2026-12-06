@@ -54,7 +54,11 @@ function buildFiles(entries, from, to) {
     }
     const doc = docs.get(e.file.path);
     const copy = doc.importNode(e.el, true);
-    for (const n of [copy, ...copy.querySelectorAll('*')]) for (const a of [...n.attributes]) { const v = fix(a.value); if (v !== a.value) n.setAttribute(a.name, v); }
+    for (const n of [copy, ...copy.querySelectorAll('*')]) for (const a of [...n.attributes]) {
+      // a camp building's under-construction picture sits beside its art with _building on the end
+      if (n.nodeName === 'Upgrade' && a.name === 'art' && a.value.startsWith(folderPrefix)) art.add(a.value.slice(folderPrefix.length) + '_building');
+      const v = fix(a.value); if (v !== a.value) n.setAttribute(a.name, v);
+    }
     doc.documentElement.appendChild(copy);
   }
   return { files: [...docs].map(([path, doc]) => ({ path, text: serializeDocument(doc) })), art: [...art] };
@@ -69,7 +73,7 @@ const contentsLines = (need) => [...need.keys()].map((e) => `${kindInfo(e.kind).
  */
 export function packageDialog(ctx, preselect) {
   const src = preselect?.[0]?.source || S.sources.find((s) => s.folder === S.activePack && !s.readonly);
-  if (!src || src.readonly) {
+  if (!src || src.readonly || src.isLoa) {
     toast(preselect?.length ? 'This is LOA\'s own content. Use it as a template in your pack first, then package that.' : 'Make a content pack first.', 'error');
     return;
   }

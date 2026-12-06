@@ -33,6 +33,9 @@
       <xs:enumeration value="culture_is">
         <xs:annotation><xs:documentation>The scoped hero's culture. Attributes: value ("vlandia" or "culture:vlandia"), [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="town_culture_is">
+        <xs:annotation><xs:documentation>The scoped settlement is a town of this native culture. Attributes: value ("vlandia" or "culture:vlandia"), [settlement] ("town" by default).</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="prestige_at_least">
         <xs:annotation><xs:documentation>The player has at least this much Prestige. Attributes: value.</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -53,6 +56,9 @@
       <xs:enumeration value="settlement_at_war">
         <xs:annotation><xs:documentation>The settlement's faction is at war. Attributes: [settlement].</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="settlement_owner_is">
+        <xs:annotation><xs:documentation>A town or castle is held by the clan of the scoped hero (the player if none), a clan, or a named NPC adventurer's company. Attributes: [settlement], and at most one of [scope], [clan] (e.g. "clan:clan_s_1") or [adventurer] (e.g. "loa:ragna_grey_pelt").</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="has_artifact">
         <xs:annotation><xs:documentation>The player holds an artifact made from this content (C12). Attributes: artifact, [equipped] (true to need it in its slot).</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -61,6 +67,9 @@
       </xs:enumeration>
       <xs:enumeration value="has_flag">
         <xs:annotation><xs:documentation>A story flag is set (C15). Attributes: flag (e.g. "loa:spared_the_deserter").</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="flag_count_at_least">
+        <xs:annotation><xs:documentation>At least value of the listed flags are active. Attributes: flags (space-separated), value.</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="trait_at_least">
         <xs:annotation><xs:documentation>The scoped hero's trait is at least this level, -2 to 2 (C15). Attributes: trait (mercy, valor, honor, generosity or calculating), value, [scope].</xs:documentation></xs:annotation>
@@ -162,6 +171,9 @@
       <xs:enumeration value="add_gold">
         <xs:annotation><xs:documentation>Gives the scoped hero gold, or takes it with a negative value (never below zero). Attributes: value, [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="add_gold_by_flags">
+        <xs:annotation><xs:documentation>Gives the player value gold plus perFlag gold for each active flag in flags.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="add_modifier">
         <xs:annotation><xs:documentation>Adds a bonus to the player's stack, shown in the stat's tooltip. Attributes: stat, value ("10%" for percent, else flat), [days], source (text with a {=id}), [sourceId].</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -176,6 +188,9 @@
       </xs:enumeration>
       <xs:enumeration value="change_settlement">
         <xs:annotation><xs:documentation>Changes a settlement stat within the game's limits. Attributes: stat, value, [settlement].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="change_settlement_owner">
+        <xs:annotation><xs:documentation>Hands a town or castle, with its villages, to the clan of the scoped hero (the player if none), to a clan's leader, or to a named NPC adventurer's company. Skipped for a village, a hero with no clan, a clan or company that isn't there, an owner that already holds it, or a settlement under siege. Attributes: [settlement], and at most one of [scope], [clan] (e.g. "clan:clan_s_1") or [adventurer] (e.g. "loa:ragna_grey_pelt").</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="change_power">
         <xs:annotation><xs:documentation>Adds to a notable's power, or takes it with a negative value. Attributes: value, [scope] (e.g. giver).</xs:documentation></xs:annotation>
@@ -198,7 +213,9 @@
       <xs:enumeration value="add_leveled_trait_xp" />
       <xs:enumeration value="recruit_wanderer" />
       <xs:enumeration value="wound_companion" />
-      <xs:enumeration value="give_artifact_by_flags" />
+      <xs:enumeration value="give_artifact_by_flags">
+        <xs:annotation><xs:documentation>Indexes artifacts by the count of active flags. An optional upgradeArtifacts list replaces artifacts when at least upgradeAtLeast of upgradeFlags are active.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="artifact_forge" />
       <xs:enumeration value="companion_search" />
       <xs:enumeration value="add_skill_xp">
@@ -256,10 +273,13 @@
         <xs:annotation><xs:documentation>Founds the culture's realm again under its worthiest noble clan (highest tier, then renown), names it, and gives it the player clan's towns and castles of that culture. The new realm makes peace with the player, takes up the player's wars on the holders of its lands, and its ruler's relation with the player rises by 30 (batch 6). Put it first, guarded by can_restore_kingdom. Attributes: culture, realm (a text with an id).</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="spawn_npc_adventurer">
-        <xs:annotation><xs:documentation>Spawns an NPC adventurer company at the settlement scope's settlement, or near the player if it is unset (C25). Attributes: [adventurer] (a named adventurer id; a generated company if missing), [culture], [settlement].</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>Spawns an NPC adventurer company. Attributes: [adventurer], [culture], [settlement], [townCulture] (requires a scoped town and generates a new company of its culture), [maleLeader], [flag] (set on successful spawn).</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="hire_npc_adventurer">
         <xs:annotation><xs:documentation>Hires the company the scoped hero leads: it follows the player until their next contract ends (C25). Attributes: [scope], [free] (true skips the price).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="set_npc_adventurer_hostile">
+        <xs:annotation><xs:documentation>Puts an NPC adventurer company at war with the player's faction, or ends that war; a hostile company can't be hired (C25). Attributes: one of adventurer (a named adventurer id) or scope (the hero leading it), [hostile] (false ends the war; true if missing).</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="scripted">
         <xs:annotation><xs:documentation>Runs a ScriptedEffect by id. Attributes: id.</xs:documentation></xs:annotation>
@@ -279,6 +299,12 @@
     <xs:attribute name="value" type="xs:string" />
     <xs:attribute name="flags" type="xs:string" />
     <xs:attribute name="artifacts" type="xs:string" />
+    <xs:attribute name="perFlag" type="xs:positiveInteger" />
+    <xs:attribute name="upgradeFlags" type="xs:string" />
+    <xs:attribute name="upgradeArtifacts" type="xs:string" />
+    <xs:attribute name="upgradeAtLeast" type="xs:positiveInteger" />
+    <xs:attribute name="townCulture" type="xs:boolean" />
+    <xs:attribute name="maleLeader" type="xs:boolean" />
     <xs:attribute name="scope" type="xs:string">
       <xs:annotation><xs:documentation>The hero it applies to: a named scope such as "giver" or "scope:giver". Leave out for the player.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -332,6 +358,9 @@
     <xs:attribute name="adventurer" type="xs:string">
       <xs:annotation><xs:documentation>A named NPC adventurer id, e.g. "loa:example" (C25).</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="clan" type="xs:string">
+      <xs:annotation><xs:documentation>A clan id, e.g. "clan:clan_s_1", for change_settlement_owner and settlement_owner_is.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="culture" type="xs:string">
       <xs:annotation><xs:documentation>A culture id, e.g. "empire" (C25; the restoration scripts, batch 6).</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -348,6 +377,7 @@
       <xs:annotation><xs:documentation>For restore_kingdom: the restored realm's name, with a text id (batch 6).</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="free" type="xs:boolean" />
+    <xs:attribute name="hostile" type="xs:boolean" />
     <xs:anyAttribute processContents="lax" />
   </xs:attributeGroup>
 
