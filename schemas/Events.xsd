@@ -18,6 +18,8 @@
       <xs:enumeration value="battle_lost"><xs:annotation><xs:documentation>Rolled after a battle the player's side lost.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="contract_finished"><xs:annotation><xs:documentation>Rolled when a contract ends.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="provisions_low"><xs:annotation><xs:documentation>Rolled once when provisions fall to three days or fewer.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="hero_death"><xs:annotation><xs:documentation>A non-execution death. Conditions see the victim in the deceased hero scope before death changes family or relations.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="hero_execution"><xs:annotation><xs:documentation>A Bannerlord execution, including a deferred execution after battle. The victim fills the deceased scope.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="followup"><xs:annotation><xs:documentation>Never rolled: only start_event, a decision or a chain shows it.</xs:documentation></xs:annotation></xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
@@ -31,6 +33,14 @@
       <xs:enumeration value="lord_here"><xs:annotation><xs:documentation>A lord in the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="random_lord"><xs:annotation><xs:documentation>Any living adult lord.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="random_notable"><xs:annotation><xs:documentation>Any living adult notable.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="mother" />
+      <xs:enumeration value="father" />
+      <xs:enumeration value="brother" />
+      <xs:enumeration value="sister" />
+      <xs:enumeration value="daughter" />
+      <xs:enumeration value="son" />
+      <xs:enumeration value="grandson" />
+      <xs:enumeration value="granddaughter" />
     </xs:restriction>
   </xs:simpleType>
 
@@ -60,6 +70,7 @@
     <xs:attribute name="traitStep" type="xs:nonNegativeInteger">
       <xs:annotation><xs:documentation>Percent per trait level, 0 to 25. 10 by default. The total from traits is capped at 25 either way.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="bonusStat" type="xs:string" />
   </xs:complexType>
 
   <xs:complexType name="EventOption">

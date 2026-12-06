@@ -10,8 +10,9 @@ Contents:
 4. [Dilemmas (events)](#4-dilemmas-events)
 5. [Camp buildings](#5-camp-buildings)
 6. [Narrative chains: Varek the Exile, step by step](#6-narrative-chains-varek-the-exile-step-by-step)
-7. [Testing your content](#7-testing-your-content)
-8. [Reference: stats, conditions and effects](#8-reference-stats-conditions-and-effects)
+7. [Using LOA in a total conversion](#7-using-loa-in-a-total-conversion)
+8. [Testing your content](#8-testing-your-content)
+9. [Reference: stats, conditions and effects](#9-reference-stats-conditions-and-effects)
 
 ## 1. Make a content pack
 
@@ -68,8 +69,9 @@ Folders and file names inside `ModuleData/LOA` are up to you. LOA reads every `.
 - **Ids.** Every id is `namespace:name` in lower case with underscores: `mypack:silver_horn`. Your pack can only add ids in its own namespace. Once your pack is released, never change an id: saves store them.
 - **Text.** Player-facing text has a text id so it can be translated: `title="{=mypack_horn_title}The Silver Horn"`. The part between `{=` and `}` must be unique across all mods. Start it with your pack id. The easy artifact format adds text ids for you.
 - **Game references.** Refer to game objects by their string id: `town:town_S5` (Tyal), `culture:sturgia`, `clan:mountain_bandits`, a skill such as `Charm`. Never by display name.
-- **Setting.** Content that depends on Calradia's map, towns or cultures carries `setting="calradia"`, so total conversions with their own map can switch it off.
-- **Troops from a DLC or another mod.** A `<Band>` whose troop is missing from the game is skipped with an error in LOA's log. Add `optional="true"` when the troop only exists with a DLC or another mod, and the band is skipped quietly in a game without it. LOA's own Nord bands (`bands/nord.xml`) do this, because the Nords come with the War Sails DLC.
+- **Setting.** Content that depends on Calradia's map, towns, cultures or troops carries `setting="calradia"`, so total conversions with their own world can switch it off (see [section 7](#7-using-loa-in-a-total-conversion)).
+- **Troops from a DLC or another mod.** A `<Band>` whose troop is missing from the game is skipped with an error in LOA's log. Add `optional="true"` when the troop only exists with a DLC or another mod, and the band is skipped quietly in a game without it. LOA's own Nord bands (`bands/nord.xml`) and the other War Sails troops' bands (`bands/war_sails.xml`) do this, because those troops come with the War Sails DLC.
+- **Every game troop has a band.** Besides each culture's recruitable bands, LOA ships a locked band (`recruitable="false"`) for every other soldier in the game: recruits, noble lines, militia, caravan crews, mercenaries (`bands/mercenaries.xml`), bandits (`bands/bandits.xml`), minor factions (`bands/minor_factions.xml`) and War Sails troops. They're ids you can unlock with `unlock_band` or give as rewards, so your pack doesn't need to define them again.
 - **Replacing someone else's content.** Give the same id in a pack that loads later. Most types are replaced whole. Add `mode="remove"` and only the id to take something out. Reward tables and artifact name lists also take `mode="merge"`, which adds entries instead.
 - **Mistakes don't crash the game.** A bad entry is skipped and written to LOA's log (`C:\ProgramData\Mount and Blade II Bannerlord\logs\LOA.log`) with the file and line. The rest of the file still loads.
 - **Schemas.** `schemas/` has an XSD for every root element. Point your editor at it (Visual Studio Code with the XML extension, for example) for autocomplete and checks as you type.
@@ -176,6 +178,7 @@ In the full format, values are fractions (`0.04` is 4%) unless `kind="flat"`.
 An artifact only reaches the player when something hands it out:
 
 - **An effect** in an event option, a decision or a chain stage: `<Effect type="give_artifact" artifact="mypack:silver_horn"/>`.
+- **A random new artifact**: `<Effect type="give_random_artifact" famedChance="0.1"/>` makes an artifact of a random type with rolled bonuses. It is common unless `famedChance` or `masterworkChance` hits.
 - **A reward table**, merged into one of LOA's: `<RewardTable id="loa:contract_large" mode="merge"><Reward kind="artifact" artifact="mypack:silver_horn" weight="1"/></RewardTable>` in a `<Rewards>` file.
 - **Spawned parties' loot**: `artifact="mypack:war_horn_masterwork" artifact_chance="0.25"` on a `<Spawn>`.
 - **A start**: `<Artifact id="mypack:silver_horn"/>` inside a `<Start>`.
@@ -295,9 +298,13 @@ LOA never fires an event during a battle, a siege or while the player is a priso
 
 Set `major="true"` for decisions that belong in the Major list. All other decisions appear under Minor. The list shows names and availability. The details panel previews effects, requirements and cooldown, and separates negative gold, provisions and Prestige effects into the cost section. To launch a follow-up, pair `<Condition type="event_available" event="mypack:my_dilemma" />` in `<ValidIf>` with a `start_event` effect. The decision stays locked when the dilemma is missing or events are switched off.
 
+**Family and age.** Use a required hero scope with `pick="mother"`, `father`, `brother`, `sister`, `daughter`, `son`, `grandson`, or `granddaughter` to select a living, free relative. The condition `hero_age_between` takes inclusive `minAge` and `maxAge` in completed years and defaults to the player unless you pass a hero `scope`.
+
+**Death memories.** Use `trigger="hero_death"` for an ordinary death or `trigger="hero_execution"` for an execution. The game supplies the victim as the `deceased` hero scope. Use `player_family` and `relation_at_least` under `ShowIf` to select which memories qualify. Conditions are sampled at death and one eligible template is chosen by weight. Use `cooldownDays="0"` for these triggers. They schedule by death, independently of random-event cooldowns and frequency. The queued memory opens the following campaign day or once the map is safe. `shift_trait_level` accepts a `trait` and `value="1"` or `"-1"` to move one Bannerlord personality trait level within its limits.
+
 ### 4.1 Skill challenges for contracts
 
-Put a follow-up event in an `<OnAccept>` block after the contract's tiers and before `<OnSuccess>`. It queues once when the player starts the contract. The event has access to the `giver` hero and `town` settlement. A missive adds its recipient as a hero named `target`. Other contracts with a settlement target supply a settlement named `target`. An unshown event is discarded when the contract ends.
+Put a follow-up event in an `<OnAccept>` block after the contract's tiers and before `<OnSuccess>`. It queues once when the player starts the contract. The event has access to the `giver` hero and `town` settlement. A missive adds its recipient as a hero named `target`. Other contracts with a settlement target supply a settlement named `target`. An unshown event is discarded when the contract ends. Set `chance` on `start_event` to a fraction from 0 to 1 to roll once on acceptance. Omitting it always attempts to queue the event. To pick one of several events at random, list their ids separated by spaces: `event="mypack:ford mypack:ridge mypack:toll"`. The chance is rolled first, then one event is picked.
 
 ```xml
 <OnAccept>
@@ -305,7 +312,25 @@ Put a follow-up event in an `<OnAccept>` block after the contract's tiers and be
 </OnAccept>
 ```
 
-In the event, use `trigger="followup"`, a `<Check>` for the relevant skill, and a choice that carries on with the contract. Use an existing event category or define your own. The seven shipped examples are in [contract-challenges.xml](../src/LOA.Content/ModuleData/LOA/events/contract-challenges.xml).
+In the event, use `trigger="followup"`, a `<Check>` for the relevant skill, and a choice that carries on with the contract. Use an existing event category or define your own. The seven shipped examples are in [contract-challenges.xml](../src/LOA.Content/ModuleData/LOA/events/contract-challenges.xml). The road dilemmas that travelling contracts queue are in [contract-road.xml](../src/LOA.Content/ModuleData/LOA/events/contract-road.xml).
+
+**Task contracts.** A contract with `type="task"` is a job in the giver's own town that a skill check settles. It takes no `spawn`, `item`, `target` or `parties`. Its `<OnAccept>` queues the dilemma, and the dilemma wins or loses the contract with `end_contract`. Give the event `waitForSettlement="town"` so it opens only while the player is in that town. If time runs out first, the contract fails. Use `outcome="cancel"` to let the player walk away with no penalty.
+
+```xml
+<Contract id="mypack:audit" type="task" givers="notable" days="4" weight="8" title="{=mypack_audit_title}..." description="{=mypack_audit_text}...">
+  <Tier level="1" gold="400" prestige="15" relation="3" failRelation="-2" />
+  <OnAccept><Effect type="start_event" event="mypack:audit_ledgers" /></OnAccept>
+</Contract>
+
+<!-- in the event's option -->
+<Check skill="Steward" difficulty="65" />
+<Effects><Effect type="end_contract" outcome="success" /></Effects>
+<OnFailure><Effect type="end_contract" outcome="failure" /></OnFailure>
+```
+
+`end_contract` only works in an event that a contract queued. Anywhere else it does nothing. Add a visible option with `outcome="cancel"` when the player can decline after hearing the terms. Add `event_available` under `<Post>` so the board can check that the dilemma is loaded. A displayed town task remains queued through saving and loading until resolved. Its normal success pays the quoted fee. Optional reduced failure fees can be written as `add_gold` effects in `<OnFailure>`.
+
+For complete examples, see the shipped [town offers](../src/LOA.Content/ModuleData/LOA/contracts/town-work.xml) and [town dilemmas](../src/LOA.Content/ModuleData/LOA/events/town-work.xml).
 
 ### 4.2 Ambushes and longer routes
 
@@ -317,11 +342,21 @@ Put a `spawn_party` effect in an option's `<OnFailure>` and set `matchPlayer="tr
 </OnFailure>
 ```
 
+Add `attack="true"` to make the spawned party start the battle at once, so the player can't dodge it on the map. If the player can't be attacked right then (in a settlement or already in an encounter), the attack waits up to two days for open ground. After that the party just hunts the player.
+
 Set `longRoutes="true"` on an `escort`, `transport` or `escort_person` contract to allow farther towns over safe land routes, including across peaceful borders. The trip's deadline lengthens with the route.
+
+An `escort` with a faction spawn and no explicit troop pool uses its origin town's land caravan troops. Its `<Ambush>` spawns near that caravan and pursues it. Other contract types keep their ambush behaviour.
+
+Set `purposes` to a space-separated list of camp purpose ids. A match triples the contract's daily posting chance up to 100% and triples its selection weight among eligible contracts. The town's needs and giver requirements still apply.
+
+### Smith commissions
+
+Use `at_artifact_smith` to check town smith access and `offer_smith_artifacts` to open a follow-up dilemma. The effect prepares three randomized artifacts, using `famedChance` and `masterworkChance` as fractions of all rolls. The remaining chance is common. An event option can use `can_buy_smith_artifact` and `buy_smith_artifact` with `value` from 1 to 3 to check and buy the corresponding offer. See [the shipped smith dilemma](../src/LOA.Content/ModuleData/LOA/events/artifact_commissions.xml).
 
 ### 4.3 Leveled traits in dilemmas
 
-Use `add_leveled_trait_xp` in an option's `<Effects>` to award XP on success, or in `<OnFailure>` if the character should learn from a setback. Use `leveled_trait_at_least` under `<ShowIf>` to add a trait-specific choice, or under `<ValidIf>` to show the choice disabled until the rank is earned. Leave at least one choice open to every character. A rank of 0 checks that the trait track is enabled.
+Use `add_leveled_trait_xp` in an option's `<Effects>` to award XP on success, or in `<OnFailure>` if the character should learn from a setback. Use `leveled_trait_at_least` under `<ShowIf>` to add a trait-specific choice, or under `<ValidIf>` to show the choice disabled until the rank is earned. Leave at least one choice open to every character. A hero owns a trait once they pick it in the LOA Character Creator or gain XP in it, and only owned traits count contracts or show by name in the camp's Traits tab (the rest show as "?" rows). So `add_leveled_trait_xp` also teaches a trait the hero lacked. A rank of 0 checks that the hero owns the trait.
 
 ```xml
 <Option id="read_drainage" text="{=mypack_read_drainage}Follow the stone drainage cuts."
@@ -334,6 +369,8 @@ Use `add_leveled_trait_xp` in an option's `<Effects>` to award XP on success, or
 The shipped IDs are `loa:arms_veteran`, `loa:roadwise` and `loa:silver_tongue`. See [the six trait decision dilemmas](../src/LOA.Content/ModuleData/LOA/events/trait_decisions.xml) for two ways to write a trait branch. A minor can give a safer alternative to a skill check. A major can give an experienced character a different set of rewards.
 
 To add a track, use `<LeveledTrait>` inside `<Traits>`, as in [leveled_traits.xml](../src/LOA.Content/ModuleData/LOA/traits/leveled_traits.xml). Each `<Level xp="...">` sets an increasing total XP threshold and lists that rank's entire bonus. Optional `contractTypes` names a space-separated list of `BeatParties Deliver Escort Missive Hideout War Transport Vip`. `contractsPerAward` and `contractXp` default to four successes and 30 XP. Omit contract types for a track that advances exclusively through dilemmas or other authored effects. Progress belongs to the current captain and persists across saves.
+
+Use `mystery="true"` to hide the track until Rank 1. `criminalContracts="true"` lets only successful criminal work advance the track, including its discovery. A mixed-giver offer uses the same criminal classification as the red board label. Use `proofs="deed_name:count other_deed:count"` for milestones. A count of zero accepts that deed for XP after discovery. `record_trait_deed` takes the deed name in `value`, and can use `distinctFrom` to exclude towns already recorded for another deed. `masteryDeed` and `masteryCount` gate the final rank. `commander="true"` marks a commander trait: its bonuses apply alongside every other trait the hero has, and one battle can advance each commander trait it proves (but only one ordinary trait). `blockedBy` takes another trait ID whose first rank suspends those bonuses. See [the shipped discoveries and model hooks](tasks/campaign-traits-and-morale.md).
 
 ### 4.4 Contests, companions, and multi-step craft rewards
 
@@ -639,7 +676,91 @@ Put nicknames inside `<Adventurers>`. Include `culture` to use the name for that
           name="{=mypack_company_grey_lances}The Grey Lances" />
 ```
 
-## 7. Testing your content
+## 7. Using LOA in a total conversion
+
+An overhaul with its own world, such as a Middle-earth conversion, can keep LOA's systems and switch off everything written for Calradia. The systems are bands, the camp, contracts, events, decisions, artifacts, starts and NPC adventurers.
+
+### 7.1 Switch Calradia off
+
+Add `disableSettings` to your pack's manifest:
+
+```xml
+<LoaPack id="lotr" apiVersion="1" disableSettings="calradia" />
+```
+
+Players can do the same without a pack: **Mod Options → Life of Adventure → Content packs → Calradia content**.
+
+Once every pack has loaded:
+
+- Every definition tagged `setting="calradia"` is dropped, whichever pack it came from.
+- Anything that needs a dropped definition is dropped too. Examples: an event whose option starts a dropped chain, a chain that a dropped decision opens, a contract whose party was dropped, a scripted effect that fires a dropped event.
+- A list of choices loses only the dropped choices: a start's band and artifact offers, a random start's culture bands, and reward table entries.
+- Content with no setting stays.
+- LOA's log has one line that names the settings switched off, who switched them off, and every id dropped. Nothing dropped this way is logged as an error.
+
+The filter looks at the version of each id that won. If your pack replaces a tagged id with your own untagged version, or one tagged with your own setting, your version stays.
+
+### 7.2 What LOA drops, and what stays
+
+| Dropped with Calradia off | Why |
+| --- | --- |
+| Every band, recruitable and locked | They are Calradian troops |
+| The `<CultureNames>` lists and NPC company nicknames | Calradian cultures |
+| 16 spawns: bandits, raiders, Varek's foes | Calradian bandit clans and troops |
+| 11 culture-themed artifacts, such as `loa:oak_standard` and `loa:senate_seal` | Calradian lore |
+| 65 events: culture town events, Varek's story, the oathbreaker chain, the roadside ambush | Calradian places and peoples |
+| 25 decisions: culture drills, culture restorations, the Sword Sisters | Calradian cultures and lore |
+| 3 chains and the Varek start | Varek's story is set in Sturgia |
+| 11 of the 18 contracts | Their parties are Calradian bandits (see 7.3) |
+
+What stays:
+
+- The custom start, with its purposes and common artifacts.
+- Camp buildings, purposes and officers.
+- 7 contracts: supply run, clear hideout, the four war contracts, and smuggling.
+- The setting-free events and decisions, including founding a realm.
+- Traits, secrets, dialogues and every condition and effect.
+
+### 7.3 Put your own world back
+
+- **Bands.** Add `<Band>`s for your troops, with `cultures=` naming your culture ids. Nothing recruits in the camp until you do.
+- **Contracts.** Each contract below keeps working if your pack replaces its spawn with your own version. Use the same id, and your troops and bandit clan:
+
+  | Contract | Spawn ids to replace |
+  | --- | --- |
+  | `loa:clear_the_road` | `loa:road_raiders` |
+  | `loa:restore_order`, `loa:gang_war` | `loa:town_thugs` |
+  | `loa:defend_villages` | `loa:village_raiders` |
+  | `loa:hunt_bandits` | `loa:bandit_gang` |
+  | `loa:escort_caravan`, `loa:transport_goods` | `loa:caravan_raiders` |
+  | `loa:bounty_hunt` | `loa:outlaw_band` |
+  | `loa:deliver_missive`, `loa:escort_person` | `loa:missive_interceptors` |
+  | `loa:spirit_away` | `loa:bounty_riders` |
+
+  ```xml
+  <Spawns>
+    <Spawn id="loa:road_raiders" behaviour="patrol" clan="clan:lotr_orc_raiders" strength="0.5" min="8" max="60"
+           radius="4" lifetime="14" tracked="true" setting="middle_earth"
+           name="{=lotr_spawn_road_raiders}Orc raiders">
+      <Troop id="troop:lotr_orc_warrior" />
+    </Spawn>
+  </Spawns>
+  ```
+
+- **Rewards.** Contract reward tables lose their Calradian bands and artifacts. Add yours with `mode="merge"` on `loa:contract_small`, `loa:contract_medium` and `loa:contract_large`.
+- **The custom start.** It keeps its purposes and artifacts but loses its band offers. Replace `loa:custom_adventurer` with a copy that offers your bands.
+- **Names.** Add `<CultureNames>` and `<Nickname>`s for your cultures, so companies get names from your world.
+- **Tag your own content.** Give your world-specific content a setting of its own, such as `setting="middle_earth"`. Then a pack combining yours with another overhaul can switch it off the same way.
+
+### 7.4 Calradian defaults in the code
+
+The code holds a few Calradian names. Each one does nothing harmful in another world:
+
+- A `<Spawn>` with no `clan` uses `clan:looters`. If your world has no looters clan, that spawn fails with a message in the log, so set `clan=` on your spawns.
+- The start screen names Calradia's cultures in text. Other cultures show their id, tidied up.
+- `loa.restoration` with no culture lists only the Calradian cultures your world has. Name your own culture to see it.
+
+## 8. Testing your content
 
 1. **Check the XML** before you start the game. From a clone of the LOA repo:
 
@@ -666,7 +787,7 @@ Put nicknames inside `<Adventurers>`. Include `culture` to use the name for that
 | `loa.chains` | Lists running chains and their stages |
 | `loa.bonuses` | Lists every active bonus and its source |
 
-## 8. Reference: stats, conditions and effects
+## 9. Reference: stats, conditions and effects
 
 ### Stats
 
@@ -700,7 +821,7 @@ Use inside `<ShowIf>`, `<ValidIf>`, scopes and `condition` objectives, combined 
 
 Use inside `<Effects>`, `<OnFailure>`, `<OnStart>`, `<OnAccept>`, `<OnSuccess>`, `<OnExpire>`, `<OnFail>` and `<Branch>`:
 
-`abandon_realm`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `change_settlement_owner`, `clear_flag`, `declare_war_on_culture_holders`, `expose_secret`, `found_realm`, `give_artifact`, `hire_npc_adventurer`, `name_heir`, `restore_kingdom`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `set_npc_adventurer_hostile`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `start_chain`, `start_event`, `unlock_band`, `use_favour`, `wound_troops`.
+`abandon_realm`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `change_settlement_owner`, `clear_flag`, `declare_war_on_culture_holders`, `end_contract`, `expose_secret`, `found_realm`, `give_artifact`, `give_random_artifact`, `hire_npc_adventurer`, `name_heir`, `restore_kingdom`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `set_npc_adventurer_hostile`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `start_chain`, `start_event`, `unlock_band`, `use_favour`, `wound_troops`.
 
 The attributes each one takes are in `schemas/shared/Scripting.xsd`, and LOA's own content uses every one of them. Search `src/LOA.Content` for `type="add_modifier"` (or any other name) to see it in use.
 

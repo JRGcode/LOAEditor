@@ -136,7 +136,40 @@ export function eventProblems(el) {
   const opts = [...el.querySelectorAll(':scope > Option')];
   if (!opts.length) out.push({ level: 'error', msg: 'An event needs at least one option.' });
   if (opts.length && opts.every((o) => o.querySelector(':scope > ValidIf') || o.querySelector(':scope > ShowIf'))) out.push({ level: 'warn', msg: 'Every option has conditions: give one that is open to everyone.' });
+  // end_contract only works in an event a contract queued
+  const id = el.getAttribute('id');
+  if (el.querySelector('Effect[type="end_contract"]') && id && !(S.usedBy.get(id) || []).some((u) => u.entry.list === 'Contracts/Contract')) {
+    out.push({ level: 'warn', msg: "end_contract does nothing here: no contract starts this event. Start it from a task contract's OnAccept." });
+  }
   for (const o of opts) if (opts.length > 1 && !o.getAttribute('tooltip') && (o.querySelector(':scope > Effects') || o.querySelector(':scope > Check'))) out.push({ level: 'info', msg: `Option ${o.getAttribute('id')} has no tooltip of its own. LOA lists its effects and odds anyway; write one only to add what they don't say.` });
+  return out;
+}
+
+/** What each contract type needs, from the schema: a task needs its dilemma instead. */
+const CONTRACT_NEEDS = { beat_parties: ['spawn'], clear_the_road: ['spawn'], escort: ['spawn'], deliver: ['item'], war: ['goal'] };
+const TASK_TAKES_NO = ['spawn', 'item', 'target'];
+
+/** Rules for contracts: what each type needs, and a task contract's dilemma. */
+export function contractProblems(el) {
+  const out = [];
+  const type = el.getAttribute('type') || 'beat_parties';
+  if (el.getAttribute('mode') === 'remove') return out;
+  for (const a of CONTRACT_NEEDS[type] || []) if (!el.getAttribute(a)) out.push({ level: 'error', msg: `A ${type} contract needs ${a}.` });
+  if (type !== 'task') return out;
+  for (const a of TASK_TAKES_NO) if (el.getAttribute(a)) out.push({ level: 'warn', msg: `A task contract takes no ${a}: LOA ignores it.` });
+  if ([...el.querySelectorAll(':scope > Tier')].some((t) => t.getAttribute('parties') || t.getAttribute('amount'))) out.push({ level: 'warn', msg: 'A task contract takes no parties or amount in its tiers: LOA ignores them.' });
+  const starts = [...el.querySelectorAll(':scope > OnAccept Effect[type="start_event"]')];
+  if (!starts.length) {
+    out.push({ level: 'error', msg: "A task contract's OnAccept must start_event its dilemma. Without one, the contract can only end by running out of time." });
+    return out;
+  }
+  for (const id of starts.flatMap((s) => (s.getAttribute('event') || '').split(/\s+/).filter(Boolean))) {
+    const ev = lookup(id);
+    if (!ev) continue; // the reference check reports a missing id
+    if (ev.el.getAttribute('trigger') !== 'followup') out.push({ level: 'warn', msg: `The dilemma ${id} is a random event; a task's dilemma uses trigger="followup".` });
+    if (!ev.el.querySelector('Effect[type="end_contract"]')) out.push({ level: 'warn', msg: `The dilemma ${id} has no end_contract, so the contract can only end by running out of time.` });
+    if (ev.el.getAttribute('waitForSettlement') !== 'town') out.push({ level: 'info', msg: `The dilemma ${id} has no waitForSettlement="town", so it can open before the player reaches the giver's town.` });
+  }
   return out;
 }
 
@@ -160,6 +193,7 @@ export function checkPack(src) {
     if (e.list === 'Events/Event') for (const p of eventProblems(e.el)) add(p);
     if (e.list === 'Chains/Chain') for (const p of chainProblems(e.el)) add(p);
     if (e.list === 'Starts/Start') for (const p of startProblems(e.el)) add(p);
+    if (e.list === 'Contracts/Contract') for (const p of contractProblems(e.el)) add(p);
     for (const node of [e.el, ...e.el.querySelectorAll('*')]) {
       for (const a of node.attributes) {
         if (node === e.el && a.name === 'id') continue;

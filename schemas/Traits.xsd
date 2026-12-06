@@ -91,6 +91,14 @@
     <xs:attribute name="contractTypes" type="xs:string" />
     <xs:attribute name="contractsPerAward" type="xs:positiveInteger" />
     <xs:attribute name="contractXp" type="xs:positiveInteger" />
+    <xs:attribute name="criminalContracts" type="xs:boolean" />
+    <xs:attribute name="mystery" type="xs:boolean" />
+    <xs:attribute name="commander" type="xs:boolean" />
+    <xs:attribute name="proofs" type="xs:string" />
+    <xs:attribute name="blockedBy" type="ContentId" />
+    <xs:attribute name="masteryDeed" type="xs:string" />
+    <xs:attribute name="masteryCount" type="xs:positiveInteger" />
+    <xs:attribute name="masteryHint" type="xs:string" />
   </xs:complexType>
 
   <xs:element name="Traits">

@@ -119,13 +119,22 @@ export function newPackDialog(onMade) {
 
 // ---------- new entries ----------
 
-/** Starting points from the modding guide. {ID} is the new id, {PACK} the pack id, {NAME} the name typed. */
+/**
+ * Starting points from the modding guide. {ID} is the new id, {PACK} the pack id, {NAME} the name typed.
+ * A starter with no xml uses the schema's required attributes. extra: more entries made with it ({EVENT} is their id).
+ */
 export const STARTERS = [
   { kind: 'Artifacts/Artifact', root: 'EasyArtifacts', label: 'Artifact (easy format)', blurb: 'A unique artifact: a name, a slot and its bonuses. Text ids are made for you.', xml: `<Artifact name="{NAME}" slot="trinket" rarity="famed" description="" story=""><Bonus stat="party_morale" value="+5" /></Artifact>` },
   { kind: 'Events/Event', root: 'Events', label: 'Random event', blurb: 'A pop-up dilemma that fires by itself, with three options.', xml: `<Event id="{ID}" trigger="daily" weight="8" cooldownDays="60" title="{NAME}" text=""><ShowIf><Condition type="men_at_least" value="10" /></ShowIf><Option id="help" text="" tooltip="" resultText="" /><Option id="take" text="" tooltip="" resultText=""><Effects><Effect type="add_gold" value="200" /></Effects></Option><Option id="leave" text="" resultText="" /></Event>` },
   { kind: 'Events/Event', root: 'Events', label: 'Story scene', blurb: 'A followup event: only shown by a story, a decision or the start_event effect.', xml: `<Event id="{ID}" trigger="followup" title="{NAME}" text=""><Option id="continue" text="Continue." /></Event>` },
   { kind: 'Decisions/Decision', root: 'Decisions', label: 'Decision', blurb: 'An action on the camp screen\'s Decisions tab.', xml: `<Decision id="{ID}" cooldownDays="60" category="Company" title="{NAME}" text=""><ShowIf><Condition type="is_adventurer" /></ShowIf><ValidIf><Condition type="gold_at_least" value="500" /></ValidIf><Effects><Effect type="add_gold" value="-500" /></Effects></Decision>` },
   { kind: 'Camp/Upgrade', root: 'Camp', label: 'Camp building', blurb: 'A camp upgrade with three tiers.', xml: `<Upgrade id="{ID}" order="60" name="{NAME}" description=""><Tier gold="1200" days="3"><Modifier stat="party_morale" value="2" kind="flat" /></Tier><Tier gold="3000" days="5"><Modifier stat="party_morale" value="4" kind="flat" /></Tier><Tier gold="6000" days="7"><Modifier stat="party_morale" value="6" kind="flat" /></Tier></Upgrade>` },
+  { kind: 'Contracts/Contract', root: 'Contracts', label: 'Contract', blurb: 'Any type: pick it, and what it needs, on the Edit tab.', xml: null },
+  {
+    kind: 'Contracts/Contract', root: 'Contracts', label: 'Task contract', blurb: "A job in the giver's town settled by a skill check. Also makes its dilemma event, which wins, fails or cancels the contract.",
+    xml: `<Contract id="{ID}" type="task" givers="notable" days="4" weight="8" title="{NAME}" description="" outcome=""><Post chance="0.025"><Condition type="event_available" event="{EVENT}" /></Post><Tier level="1" gold="400" prestige="12" relation="2" failRelation="-1" /><OnAccept><Effect type="start_event" event="{EVENT}" /></OnAccept></Contract>`,
+    extra: [{ root: 'Events', xml: `<Event id="{EVENT}" trigger="followup" waitForSettlement="town" actor="giver" figures="player" title="{NAME}" text=""><Scope name="giver" pick="notable_here" optional="true" /><Option id="careful" text="" resultText="" failText=""><Check skill="Charm" difficulty="60" /><Effects><Effect type="end_contract" outcome="success" /></Effects><OnFailure><Effect type="end_contract" outcome="failure" /></OnFailure></Option><Option id="bold" text="" resultText="" failText=""><Check skill="Roguery" difficulty="70" /><Effects><Effect type="end_contract" outcome="success" /></Effects><OnFailure><Effect type="end_contract" outcome="failure" /></OnFailure></Option><Option id="decline" text="Decline the job." resultText="You leave the matter with the person who posted the contract."><Effects><Effect type="end_contract" outcome="cancel" /></Effects></Option></Event>` }],
+  },
   { kind: 'Spawns/Spawn', root: 'Spawns', label: 'Map party', blurb: 'A party events and stories put on the map.', xml: `<Spawn id="{ID}" behaviour="hunt" clan="clan:mountain_bandits" template="party_template:mountain_bandits_template" strength="0.9" distance="6" lifetime="20" tracked="true" name="{NAME}" />` },
 ];
 
@@ -148,10 +157,11 @@ export function newEntryDialog(kind, ctx) {
     const fileRoot = st?.root || root;
     const f = targetFile(src, fileRoot);
     const id = freshId(src.packId, name.replace(/^the\s+/i, ''));
+    const evId = st?.extra ? freshId(src.packId, `${name.replace(/^the\s+/i, '')} task`) : '';
+    const fill = (xml) => xml.replaceAll('{ID}', id).replaceAll('{EVENT}', evId).replaceAll('{PACK}', src.packId).replaceAll('{NAME}', esc(name));
     let el;
-    if (st) {
-      const xml = st.xml.replaceAll('{ID}', id).replaceAll('{PACK}', src.packId).replaceAll('{NAME}', esc(name));
-      el = f.doc.importNode(parseXml(xml).documentElement, true);
+    if (st?.xml) {
+      el = f.doc.importNode(parseXml(fill(st.xml)).documentElement, true);
     } else {
       el = f.doc.createElement(tag);
       const schema = S.schemas.forRoot(root);
@@ -162,7 +172,13 @@ export function newEntryDialog(kind, ctx) {
     }
     f.doc.documentElement.appendChild(el);
     markDirty(f);
+    for (const x of st?.extra || []) {
+      const xf = targetFile(src, x.root);
+      xf.doc.documentElement.appendChild(xf.doc.importNode(parseXml(fill(x.xml)).documentElement, true));
+      markDirty(xf);
+    }
     buildIndex();
+    if (evId) toast(`Made its dilemma too: ${evId}. Write its text and options there.`, 'ok');
     const newId = el.getAttribute('id') || (fileRoot === 'EasyArtifacts' ? S.entries.find((e) => e.el === el)?.id : '');
     ctx.gotoEl(el, 'edit', newId);
     return true;

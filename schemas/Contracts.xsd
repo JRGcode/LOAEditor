@@ -5,7 +5,7 @@
   town; escort: see a caravan to a nearby town; missive: hand a letter to a lord; clear_hideout: clear a bandit
   hideout near the town; war: capture lords, win battles or raid villages of a kingdom at war with the town;
   transport: carry goods to another town of the faction; escort_person: bring a person to another town of the
-  faction), up to five tiers opened by
+  faction; task: a skill-check dilemma in the giver's town), up to five tiers opened by
   the player's renown, an optional <Post> that says when a town posts it, an optional <Ambush> of parties that
   hunt the player while it runs, and optional <OnSuccess> and <OnFail> effects on the world.
   A contract can't be merged: replace it whole, or remove it with mode="remove".
@@ -55,6 +55,9 @@
       </xs:enumeration>
       <xs:enumeration value="escort_person">
         <xs:annotation><xs:documentation>A townsperson joins the player's party as a companion who can't be hurt or killed, to be brought to another town of the town's faction. Succeeds on entering that town with them; fails if they are taken prisoner or leave the party. They leave the game when it ends. Takes no spawn, item, target, parties or amount; use Ambush for parties that try to stop the player.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="task">
+        <xs:annotation><xs:documentation>A job in the giver's town settled by a skill check, not a fight. Its OnAccept queues the dilemma with start_event (give the event waitForSettlement="town"), and the event's end_contract effect wins or loses it. Fails if time runs out first. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
       </xs:enumeration>
     </xs:restriction>
   </xs:simpleType>

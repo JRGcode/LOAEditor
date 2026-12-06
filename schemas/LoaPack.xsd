@@ -17,6 +17,9 @@
       <xs:attribute name="apiVersion" type="xs:positiveInteger" use="required">
         <xs:annotation><xs:documentation>The LOA content API the pack is written for. This version of LOA reads 1.</xs:documentation></xs:annotation>
       </xs:attribute>
+      <xs:attribute name="disableSettings" type="xs:string">
+        <xs:annotation><xs:documentation>Settings to switch off, separated by spaces or commas, e.g. "calradia" for a total conversion with its own world. Every pack's content tagged setting="calradia" is dropped, with anything that depends on it.</xs:documentation></xs:annotation>
+      </xs:attribute>
     </xs:complexType>
   </xs:element>
 </xs:schema>

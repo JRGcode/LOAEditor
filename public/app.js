@@ -5,7 +5,7 @@ import { serializeDocument, serializeKeepingLayout, serializeElement, parseXml }
 import { overview, eventWindow, richText } from './views.js';
 import { nodeEditor, declFor } from './form.js';
 import { storyBuilder, newStoryDialog, useAsTemplate } from './story.js';
-import { schemaProblems, eventProblems, chainProblems, startProblems, checkPack } from './checks.js';
+import { schemaProblems, eventProblems, chainProblems, startProblems, contractProblems, checkPack } from './checks.js';
 import { modal, settingsDialog, newPackDialog, newEntryDialog, copyEntryDialog } from './dialogs.js';
 import { markdown } from './md.js';
 import { packageDialog } from './package.js';
@@ -374,6 +374,7 @@ function problemsOf(e) {
   if (e.list === 'Events/Event') out.push(...eventProblems(e.el));
   if (e.list === 'Chains/Chain') out.push(...chainProblems(e.el));
   if (e.list === 'Starts/Start') out.push(...startProblems(e.el));
+  if (e.list === 'Contracts/Contract') out.push(...contractProblems(e.el));
   return out;
 }
 

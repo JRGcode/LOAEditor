@@ -85,6 +85,10 @@
       <xs:enumeration value="trait_at_most">
         <xs:annotation><xs:documentation>The scoped hero's trait is at most this level (C15). Attributes: trait, value, [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="player_family"><xs:annotation><xs:documentation>The scoped hero is the player's spouse, parent, sibling, child, grandparent or grandchild.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="hero_age_between"><xs:annotation><xs:documentation>The scoped hero's age in completed years is between minAge and maxAge, inclusive. Defaults to the player.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="settlement_matches_player_culture" />
+      <xs:enumeration value="trait_deed_at_least" />
       <xs:enumeration value="relation_at_least">
         <xs:annotation><xs:documentation>The player's relation with the scoped hero is at least this (C15). Attributes: value, scope.</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -183,6 +187,12 @@
       <xs:enumeration value="give_artifact">
         <xs:annotation><xs:documentation>Gives the player an artifact, to storage (C12). A unique one already held is skipped. Attributes: artifact (an artifact id, e.g. "loa:wolf_helm").</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="give_random_artifact">
+        <xs:annotation><xs:documentation>Gives the player a new artifact of a random type with rolled bonuses, to storage: common, or famed or masterwork by chance. Attributes: [famedChance], [masterworkChance] (0 to 1, together at most 1).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="end_contract">
+        <xs:annotation><xs:documentation>In an event a contract started, wins or loses that contract now: how a task contract's dilemma settles it. Does nothing elsewhere. Attributes: outcome (success or failure).</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="unlock_band">
         <xs:annotation><xs:documentation>Lets the player recruit this band from the camp from now on, whatever its culture or tier. Attributes: band (a band id, e.g. "loa:khuzait_khans_guard").</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -199,7 +209,7 @@
         <xs:annotation><xs:documentation>Sends out a faction party (a spawn with allegiance="faction") from a settlement for its owner clan. Attributes: spawn, [settlement], [days], [tier].</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="start_event">
-        <xs:annotation><xs:documentation>Queues another event, now or after some days, carrying this script's scopes (C15). Attributes: event, [days].</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>Queues another event, now or after some days, carrying this script's scopes (C15). Attributes: event (one id, or several separated by spaces to pick one at random), [days], [chance].</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="set_flag">
         <xs:annotation><xs:documentation>Sets a story flag, for good or for some days (C15). Attributes: flag, [days].</xs:documentation></xs:annotation>
@@ -211,6 +221,9 @@
         <xs:annotation><xs:documentation>Gives the player trait XP as vanilla incidents do; negative moves the other way (C15). Attributes: trait, value (up to 500 either way).</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="add_leveled_trait_xp" />
+      <xs:enumeration value="record_trait_deed" />
+      <xs:enumeration value="renounce_leveled_trait" />
+      <xs:enumeration value="shift_trait_level"><xs:annotation><xs:documentation>Moves a Bannerlord personality trait one level. Attributes: trait and value (-1 or 1).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="recruit_wanderer" />
       <xs:enumeration value="wound_companion" />
       <xs:enumeration value="give_artifact_by_flags">
@@ -297,6 +310,11 @@
 
   <xs:attributeGroup name="ScriptAttributes">
     <xs:attribute name="value" type="xs:string" />
+    <xs:attribute name="bonusStat" type="xs:string" />
+    <xs:attribute name="distinctFrom" type="xs:string" />
+    <xs:attribute name="deed" type="xs:string" />
+    <xs:attribute name="minAge" type="xs:nonNegativeInteger" />
+    <xs:attribute name="maxAge" type="xs:nonNegativeInteger" />
     <xs:attribute name="flags" type="xs:string" />
     <xs:attribute name="artifacts" type="xs:string" />
     <xs:attribute name="perFlag" type="xs:positiveInteger" />
@@ -311,6 +329,12 @@
     <xs:attribute name="skill" type="xs:string" />
     <xs:attribute name="stat" type="xs:string" />
     <xs:attribute name="days" type="xs:decimal" />
+    <xs:attribute name="chance" type="xs:decimal" />
+    <xs:attribute name="famedChance" type="xs:decimal" />
+    <xs:attribute name="masterworkChance" type="xs:decimal" />
+    <xs:attribute name="outcome" type="xs:string">
+      <xs:annotation><xs:documentation>success, failure or cancel, for end_contract.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="every" type="xs:positiveInteger">
       <xs:annotation><xs:documentation>The cycle length in days, for rare_window.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -328,6 +352,9 @@
     <xs:attribute name="distance" type="xs:decimal" />
     <xs:attribute name="spawn" type="xs:string" />
     <xs:attribute name="matchPlayer" type="xs:boolean" />
+    <xs:attribute name="attack" type="xs:boolean">
+      <xs:annotation><xs:documentation>For spawn_party: the spawned party falls on the player at once, starting the encounter as soon as the map is free.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="fallbackSpawn" type="ContentId" />
     <xs:attribute name="tier" type="xs:positiveInteger" />
     <xs:attribute name="artifact" type="xs:string" />

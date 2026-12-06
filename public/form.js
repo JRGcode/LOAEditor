@@ -158,7 +158,7 @@ function attrRow(el, a, ctx, rerender) {
 // ---------- art ----------
 
 // where new pictures go, by what they are for, and the size LOA draws them at
-const ART_DIRS = { Upgrade: 'camp', Attachment: 'attachment', Purpose: 'purpose', Event: 'event', Decision: 'decision', Start: 'start', Artifact: 'artifact', ArtifactType: 'artifact', Contract: 'contract' };
+const ART_DIRS = { Upgrade: 'camp', Attachment: 'attachment', Purpose: 'purpose', Event: 'event', Decision: 'decision', Start: 'start', Artifact: 'artifact', ArtifactType: 'artifact', Contract: 'contracts' };
 const ART_SIZES = { Upgrade: [260, 190], Attachment: [96, 96], Purpose: [96, 96] };
 
 const artModule = (src) => (src.isLoa ? 'LOA' : src.folder);

@@ -66,6 +66,8 @@ function ownerTxt(el) {
 }
 
 const flagList = (v) => (v || '').split(/\s+/).filter(Boolean).map((f) => `<code>${esc(f)}</code>`).join(', ');
+/** " (75% chance)" for a 0-1 fraction, or nothing. */
+const pct = (v, what) => (v != null && v !== '' ? ` <span class="muted">(<b>${Math.round(num(v) * 1000) / 10}%</b> ${what})</span>` : '');
 const idList = (v) => (v || '').split(/\s+/).filter(Boolean).map((id) => idLink(id)).join(', ');
 
 const COND = {
@@ -92,6 +94,8 @@ const COND = {
   town_culture_is: (e) => `${placeTxt(e)} is a <b>${esc((e.getAttribute('value') || '').replace(/^culture:/, ''))}</b> town`,
   settlement_at_war: (e) => `${placeTxt(e)}'s faction is at war`,
   flag_count_at_least: (e) => `At least <b>${esc(e.getAttribute('value'))}</b> of these flags are set: ${flagList(e.getAttribute('flags'))}`,
+  player_family: () => 'Is family of yours (spouse, parent, sibling, child, grandparent or grandchild)',
+  hero_age_between: (e) => `${e.getAttribute('scope') ? 'Is' : 'You are'} aged <b>${esc(e.getAttribute('minAge') || '0')}</b> to <b>${esc(e.getAttribute('maxAge') || 'any')}</b>`,
   rare_window: (e) => `Only ${esc(e.getAttribute('days'))} day(s) in every ${esc(e.getAttribute('every'))}`,
 };
 
@@ -102,7 +106,20 @@ const EFF = {
   add_provisions: (e) => `<b>${signed(num(e.getAttribute('value')))}</b> provisions`,
   add_modifier: (e) => `<b class="${String(e.getAttribute('value')).startsWith('-') ? 'neg' : 'pos'}">${esc(bonusValue(e, false))}</b> ${statName(e.getAttribute('stat'))}${e.getAttribute('days') ? ` for ${esc(e.getAttribute('days'))} days` : ''}${e.getAttribute('source') ? ` <span class="muted">“${esc(plain(e.getAttribute('source')))}”</span>` : ''}`,
   give_artifact: (e) => `Gain the artifact ${idLink(e.getAttribute('artifact'))}`,
-  start_event: (e) => `Show the event ${idLink(e.getAttribute('event'))}${e.getAttribute('days') ? ` after ${esc(e.getAttribute('days'))} day(s)` : ''}`,
+  start_event: (e) => {
+    const ids = (e.getAttribute('event') || '').split(/\s+/).filter(Boolean);
+    const links = ids.map((id) => idLink(id));
+    const what = ids.length > 1 ? `one of ${links.slice(0, -1).join(', ')} or ${links.at(-1)} at random` : `the event ${idLink(e.getAttribute('event'))}`;
+    return `Show ${what}${e.getAttribute('days') ? `${ids.length > 1 ? ',' : ''} after ${esc(e.getAttribute('days'))} day(s)` : ''}${pct(e.getAttribute('chance'), 'chance')}`;
+  },
+  end_contract: (e) => {
+    const o = e.getAttribute('outcome');
+    return o === 'success' ? 'The contract <b class="pos">succeeds</b>' : o === 'failure' ? 'The contract <b class="neg">fails</b>' : o === 'cancel' ? 'The contract <b>is cancelled</b>' : `End the contract${o ? ` (${esc(o)})` : ' <span class="muted">(no outcome set)</span>'}`;
+  },
+  give_random_artifact: (e) => {
+    const odds = [['famedChance', 'famed'], ['masterworkChance', 'masterwork']].filter(([a]) => num(e.getAttribute(a)) > 0).map(([a, w]) => `<b>${Math.round(num(e.getAttribute(a)) * 1000) / 10}%</b> ${w}`);
+    return `Gain a random artifact${odds.length ? ` <span class="muted">(${odds.join(', ')})</span>` : ''}`;
+  },
   start_chain: (e) => `Start the story ${idLink(e.getAttribute('chain'))}`,
   set_flag: (e) => `Set story flag <code>${esc(e.getAttribute('flag'))}</code>${e.getAttribute('days') ? ` for ${esc(e.getAttribute('days'))} days` : ''}`,
   clear_flag: (e) => `Clear story flag <code>${esc(e.getAttribute('flag'))}</code>`,
@@ -110,7 +127,8 @@ const EFF = {
   add_skill_xp: (e) => `<b>+${esc(e.getAttribute('value'))}</b> ${esc(e.getAttribute('skill'))} XP`,
   change_relation: (e) => `Relation <b>${signed(num(e.getAttribute('value')))}</b>`,
   wound_troops: (e) => `Wound <b>${Math.round(num(e.getAttribute('share')) * 100)}%</b> of the troops`,
-  spawn_party: (e) => `Spawn the party ${idLink(e.getAttribute('spawn'))}${e.getAttribute('tier') ? ` (tier ${esc(e.getAttribute('tier'))})` : ''}`,
+  spawn_party: (e) => `Spawn the party ${idLink(e.getAttribute('spawn'))}${e.getAttribute('tier') ? ` (tier ${esc(e.getAttribute('tier'))})` : ''}${e.getAttribute('attack') === 'true' ? ', and it <b class="neg">attacks you at once</b>' : ''}`,
+  shift_trait_level: (e) => `${num(e.getAttribute('value')) < 0 ? 'Lower' : 'Raise'} <b>${esc(humanise(e.getAttribute('trait')))}</b> one level`,
   unlock_band: (e) => `Unlock the band ${idLink(e.getAttribute('band'))}`,
   change_settlement_owner: (e) => `Hand ${placeTxt(e)} and its villages to ${ownerTxt(e)} <span class="muted">(skipped if it is under siege or already theirs)</span>`,
   set_npc_adventurer_hostile: (e) => {
@@ -198,7 +216,7 @@ export function genericView(el, depth = 0) {
 export function sectionName(tag) {
   return {
     ShowIf: 'Shown only if', ValidIf: 'Available only if', Effects: 'Effects', OnFailure: 'If the check fails', OnStart: 'When it starts',
-    OnExpose: 'When exposed', OnSuccess: 'On success', OnExpire: 'When time runs out', OnFail: 'On failure',
+    OnExpose: 'When exposed', OnAccept: 'When accepted', OnSuccess: 'On success', OnExpire: 'When time runs out', OnFail: 'On failure',
   }[tag] || tag;
 }
 
@@ -516,6 +534,46 @@ function spawnView(entry) {
   </div>${genericView(el)}`;
 }
 
+/** How a contract is won, by its type. Only the types that use a spawn, item or target say so. */
+function contractHow(el) {
+  const type = el.getAttribute('type') || 'beat_parties';
+  const need = (a, what) => (el.getAttribute(a) ? (S.byId.has(el.getAttribute(a)) ? idLink(el.getAttribute(a)) : `<code>${esc(el.getAttribute(a))}</code>`) : `<span class="neg">(no ${what} set)</span>`);
+  const where = el.getAttribute('target') === 'town' ? 'the town' : 'one of its villages';
+  if (type === 'task') {
+    const ids = [...el.querySelectorAll(':scope > OnAccept Effect[type="start_event"]')].map((x) => x.getAttribute('event') || '').join(' ');
+    const n = ids.split(/\s+/).filter(Boolean).length;
+    return `A skill check in the giver's town, settled by ${n > 1 ? `one of ${idList(ids)}` : n ? `the dilemma ${idList(ids)}` : '<span class="neg">its dilemma (none started in OnAccept)</span>'}. Fails if time runs out first.`;
+  }
+  return {
+    beat_parties: () => `Beat every party it spawns (${need('spawn', 'party')}) near ${where}.`,
+    clear_the_road: () => `Beat every party it spawns (${need('spawn', 'party')}) near ${where}.`,
+    deliver: () => `Bring ${need('item', 'item')} to the town and hand it over.`,
+    escort: () => `See the caravan ${need('spawn', 'caravan')} safely to a nearby town.`,
+    missive: () => 'Carry a letter to a lord near the town.',
+    clear_hideout: () => 'Clear the nearest bandit hideout.',
+    war: () => `Mercenary work against a kingdom at war with the town: ${el.getAttribute('goal') ? `<b>${esc(humanise(el.getAttribute('goal')))}</b>` : '<span class="neg">(no goal set)</span>'}.`,
+    transport: () => "Carry the giver's goods to another town of the faction.",
+    escort_person: () => 'Bring a townsperson to another town of the faction.',
+  }[type]?.() || '';
+}
+
+function contractView(entry) {
+  const el = entry.el;
+  return `
+  <div class="artifact-card">
+    ${artImg(el.getAttribute('art'), 'art square')}
+    <div>
+      <div class="rarity">Contract · ${esc(humanise(el.getAttribute('type') || 'beat_parties'))}</div>
+      <h2>${esc(plain(el.getAttribute('title')) || entry.id)}</h2>
+      ${el.getAttribute('description') ? `<p>${richText(el.getAttribute('description'))}</p>` : ''}
+      <p><b>How it's won:</b> ${contractHow(el)}</p>
+      ${el.getAttribute('outcome') ? `<p class="muted">${richText(el.getAttribute('outcome'))}</p>` : ''}
+      <div class="chips">${chips(el, ['givers', 'days', 'weight', 'purposes', 'setting'])}</div>
+    </div>
+  </div>
+  ${genericView(el)}`;
+}
+
 /** A start's hero or one of its companions: who they are and what they're good at. */
 function startPerson(el, title) {
   const who = [el.getAttribute('female') === 'true' ? 'woman' : el.getAttribute('female') === 'false' ? 'man' : '', el.getAttribute('age') ? `aged ${el.getAttribute('age')}` : ''].filter(Boolean).join(', ');
@@ -560,6 +618,7 @@ export function overview(entry) {
   else if (list === 'Chains/Chain') body = chainView(entry);
   else if (list === 'Spawns/Spawn') body = spawnView(entry);
   else if (list === 'Starts/Start') body = startView(entry);
+  else if (list === 'Contracts/Contract') body = contractView(entry);
   else body = `<div class="story-head"><div class="rarity">${esc(kindInfo(entry.kind).label)}</div><h2>${esc(entry.label)}</h2>${entry.el.getAttribute('description') ? `<p>${richText(entry.el.getAttribute('description'))}</p>` : ''}</div>${genericView(entry.el)}`;
   return body + linksSection(entry);
 }
