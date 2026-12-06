@@ -211,12 +211,13 @@ function artOf(e) {
 
 function entryRow(e) {
   const trig = e.list === 'Events/Event' ? (e.el.getAttribute('trigger') === 'followup' ? '<span class="chip scene">scene</span>' : `<span class="chip">${esc(e.el.getAttribute('trigger') || 'daily')}</span>`) : '';
+  const purp = e.list === 'Contracts/Contract' ? purposesOf(e).map((p) => `<span class="chip" title="${esc(p)}">${esc(purposeName(p))}</span>`).join(' ') : '';
   const rarity = e.el.getAttribute('rarity') ? `<span class="chip rarity-${esc(e.el.getAttribute('rarity'))}">${esc(e.el.getAttribute('rarity'))}</span>` : '';
   const override = !e.source.isLoa && (S.byId.get(e.id) || []).some((x) => x.source.isLoa) ? '<span class="chip warnchip">replaces LOA\'s</span>' : '';
   const dirty = e.file.dirty ? '<span class="dot" title="Unsaved"></span>' : '';
   return `<a class="row-card" href="#/e/${encodeURIComponent(keyOf(e))}/${e.list === 'Chains/Chain' ? 'story' : 'overview'}">
     <div class="thumb">${artOf(e)}</div>
-    <div class="grow"><div><b>${esc(e.label)}</b> ${dirty} ${trig} ${rarity} ${override}</div><div class="muted small">${esc(e.id)}</div><div class="small">${esc(summaryOf(e))}</div></div>
+    <div class="grow"><div><b>${esc(e.label)}</b> ${dirty} ${trig} ${purp} ${rarity} ${override}</div><div class="muted small">${esc(e.id)}</div><div class="small">${esc(summaryOf(e))}</div></div>
     <span class="badge ${e.source.isLoa ? 'loa' : 'mine'}">${esc(e.source.label)}</span>
   </a>`;
 }
@@ -224,6 +225,12 @@ function entryRow(e) {
 // the trigger picked in the events list, kept while you move around the editor
 let eventTrigger = '';
 const triggerOf = (e) => e.el.getAttribute('trigger') || 'daily';
+
+// the camp purpose picked in the contracts list ('-' for contracts that favour none)
+let contractPurpose = '';
+const purposesOf = (e) => (e.el.getAttribute('purposes') || '').split(/\s+/).filter(Boolean);
+const purposeName = (id) => plain(lookup(id)?.label || '') || id.replace(/^[^:]*:/, '');
+const hasPurpose = (e, p) => (p === '-' ? !purposesOf(e).length : purposesOf(e).includes(p));
 
 function listView(kind) {
   const info = kindInfo(kind);
@@ -237,6 +244,15 @@ function listView(kind) {
     const names = [...counts.keys()].sort((a, b) => (a === 'followup') - (b === 'followup') || a.localeCompare(b));
     trigSel = `<select class="trig-in" title="Show only events with this trigger"><option value="">All triggers (${all.length})</option>${names.map((t) => `<option value="${esc(t)}"${t === eventTrigger ? ' selected' : ''}>${t === 'followup' ? 'followup (scenes)' : esc(t)} (${counts.get(t)})</option>`).join('')}</select>`;
   }
+  const isContracts = kind === 'Contracts/Contract';
+  if (isContracts) {
+    // every camp purpose, so you can also see which ones no contract favours
+    const ids = [...new Set([...entriesOfList('Camp/Purpose').map((e) => e.id), ...all.flatMap(purposesOf)])].filter(Boolean);
+    const count = (p) => all.filter((e) => hasPurpose(e, p)).length;
+    if (contractPurpose && contractPurpose !== '-' && !ids.includes(contractPurpose)) contractPurpose = '';
+    const opts = ids.map((p) => [p, purposeName(p)]).sort((a, b) => a[1].localeCompare(b[1]));
+    trigSel = `<select class="trig-in" title="Show only contracts that this company purpose sees three times as often"><option value="">All purposes (${all.length})</option>${opts.map(([p, n]) => `<option value="${esc(p)}"${p === contractPurpose ? ' selected' : ''}>${esc(n)} (${count(p)})</option>`).join('')}<option value="-"${contractPurpose === '-' ? ' selected' : ''}>No purpose named (${count('-')})</option></select>`;
+  }
   const box = h(`<div class="list">
     <header class="list-h"><div><h1>${info.icon} ${esc(info.label)}</h1><p class="muted">${esc(info.blurb)}</p></div>
       <div class="btnrow">${trigSel}<input class="filter-in" placeholder="Filter…"><button class="primary" id="newHere">+ New ${esc(info.one)}</button></div></header>
@@ -245,7 +261,7 @@ function listView(kind) {
   const fin = box.querySelector('.filter-in');
   const draw = () => {
     const q = fin.value, ql = q.toLowerCase();
-    const list = all.filter((e) => (!q || e.label.toLowerCase().includes(ql) || e.id.includes(ql) || summaryOf(e).toLowerCase().includes(ql)) && (!isEvents || !eventTrigger || triggerOf(e) === eventTrigger));
+    const list = all.filter((e) => (!q || e.label.toLowerCase().includes(ql) || e.id.includes(ql) || summaryOf(e).toLowerCase().includes(ql)) && (!isEvents || !eventTrigger || triggerOf(e) === eventTrigger) && (!isContracts || !contractPurpose || hasPurpose(e, contractPurpose)));
     // group events into random ones and scenes
     if (isEvents) {
       const scenes = list.filter((e) => triggerOf(e) === 'followup');
@@ -254,12 +270,12 @@ function listView(kind) {
         rnd.length || !eventTrigger ? `<h3>🎲 Random events (${rnd.length})</h3>${rnd.map(entryRow).join('')}` : '',
         scenes.length || !eventTrigger ? `<h3>🎬 Scenes (${scenes.length})</h3>${scenes.map(entryRow).join('')}` : '',
       ].join('') || '<p class="muted">Nothing matches.</p>';
-    } else rows.innerHTML = list.map(entryRow).join('') || '<p class="muted">Nothing here yet.</p>';
+    } else rows.innerHTML = list.map(entryRow).join('') || `<p class="muted">${all.length ? 'Nothing matches.' : 'Nothing here yet.'}</p>`;
   };
   draw();
   fin.oninput = draw;
   const ts = box.querySelector('.trig-in');
-  if (ts) ts.onchange = () => { eventTrigger = ts.value; draw(); };
+  if (ts) ts.onchange = () => { if (isContracts) contractPurpose = ts.value; else eventTrigger = ts.value; draw(); };
   box.querySelector('#newHere').onclick = () => newEntryDialog(kind, ctx);
   return box;
 }
