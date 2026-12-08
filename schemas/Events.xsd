@@ -13,6 +13,9 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="daily"><xs:annotation><xs:documentation>Rolled each day.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="settlement_entered"><xs:annotation><xs:documentation>Rolled when the player enters a settlement. Its "town" settlement scope is that settlement.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="sea_travel" />
+      <xs:enumeration value="town_night" />
+      <xs:enumeration value="pet_daily" />
       <xs:enumeration value="town_wait"><xs:annotation><xs:documentation>Rolled on the daily tick while the player is actively waiting in a town. Its "town" settlement scope is that town.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="battle_won"><xs:annotation><xs:documentation>Rolled after a battle the player's side won.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="battle_lost"><xs:annotation><xs:documentation>Rolled after a battle the player's side lost.</xs:documentation></xs:annotation></xs:enumeration>
@@ -21,6 +24,7 @@
       <xs:enumeration value="hero_death"><xs:annotation><xs:documentation>A non-execution death. Conditions see the victim in the deceased hero scope before death changes family or relations.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="hero_execution"><xs:annotation><xs:documentation>A Bannerlord execution, including a deferred execution after battle. The victim fills the deceased scope.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="followup"><xs:annotation><xs:documentation>Never rolled: only start_event, a decision or a chain shows it.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="activity"><xs:annotation><xs:documentation>Never rolled: an activity such as the hunt draws its dilemmas from these, by weight, with the activity's category. Needs a weight; cooldownDays is optional.</xs:documentation></xs:annotation></xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
 

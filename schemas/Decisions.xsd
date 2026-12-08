@@ -24,6 +24,7 @@
     <xs:attribute name="category" type="xs:string">
       <xs:annotation><xs:documentation>The heading it is listed under, e.g. "company", "camp", "story".</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="cultureSection" type="xs:string" />
     <xs:attribute name="cooldownDays" type="xs:nonNegativeInteger" />
     <xs:attribute name="icon" type="xs:string" />
     <xs:attribute name="art" type="xs:string" />

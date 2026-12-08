@@ -83,7 +83,7 @@
           <xs:annotation><xs:documentation>A kind of artifact: its slot, the word that ends a generated name, and what it can roll.</xs:documentation></xs:annotation>
           <xs:complexType>
             <xs:sequence>
-              <xs:element name="Roll" minOccurs="0" maxOccurs="16">
+              <xs:element name="Roll" minOccurs="0" maxOccurs="24">
                 <xs:annotation><xs:documentation>A bonus a generated artifact of this type can roll, between min and max, scaled by rarity.</xs:documentation></xs:annotation>
                 <xs:complexType>
                   <xs:attribute name="stat" type="ArtifactStatKey" use="required" />
@@ -109,6 +109,7 @@
             <xs:attribute name="value" type="xs:float"><xs:annotation><xs:documentation>What merchants pay for this type against the rarity's price: 1 (the default) for the usual, more for mail or a blade, less for a charm. Above 0, at most 100.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="illustriousDescription" type="xs:string" />
             <xs:attribute name="forgeItems" type="xs:string" />
+            <xs:attribute name="randomFinds" type="xs:boolean"><xs:annotation><xs:documentation>false keeps the type out of give_random_artifact and the smith's stock, for types one system hands out, such as hunt trophies. true by default.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="setting" type="xs:string" />
           </xs:complexType>
         </xs:element>

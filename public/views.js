@@ -1,5 +1,5 @@
 // Read-only, friendly views of content: event windows, artifact cards, story maps and readable effects.
-import { S, escapeHtml as esc, plain, idLink, artUrl, humanise, settlementName, kindInfo, lookup, usesOf } from './core.js';
+import { S, escapeHtml as esc, plain, idLink, artUrl, humanise, settlementName, kindInfo, lookup, usesOf, RARITIES } from './core.js';
 
 // ---------- text ----------
 
@@ -277,7 +277,67 @@ function artifactTypeView(entry) {
       <h2>${esc(plain(el.getAttribute('name')))}</h2>
       <p class="muted">Generated artifacts of this type roll from these bonuses (common one, masterwork two, famed three, illustrious four):</p>
       <ul class="bonuses">${rolls.map((r) => `<li>${modifierLine(r)}</li>`).join('')}</ul>
+      ${rolls.length ? `<p class="muted">LOA makes one artifact of each rarity from this type, so content can give one by id without an &lt;Artifact&gt; for it:</p>
+      <div class="chips">${RARITIES.map((r) => `<span class="chip"><code>${esc(entry.id)}_${r}</code></span>`).join(' ')}</div>` : ''}
     </div>
+  </div>${genericView(el)}`;
+}
+
+const VENUES = { village: 'villages', town: 'towns', castle: 'castles' };
+
+function activityView(entry) {
+  const el = entry.el;
+  const meter = el.getAttribute('result') === 'meter';
+  const venues = (el.getAttribute('venue') || 'village').split(/\s+/).filter(Boolean).map((v) => VENUES[v] || v).join(', ');
+  const places = (el.getAttribute('settlements') || '').split(/\s+/).filter(Boolean);
+  const kids = (tag) => [...el.querySelectorAll(`:scope > ${tag}`)];
+  const pursuits = S.entries.filter((e) => e.list === 'Activities/Pursuit' && e.el.getAttribute('activity') === entry.id);
+  const label = (attr, fallback) => plain(el.getAttribute(attr)) || fallback;
+  return `
+  <div class="artifact-card">
+    ${artImg(el.getAttribute('art'), 'art square', el.getAttribute('fallbackArt'))}
+    <div>
+      <div class="rarity">Activity · held near ${esc(venues)}${places.length ? ' (only ' + places.map((p) => esc(settlementName(p) || p)).join(', ') + ')' : ''}</div>
+      <h2>${esc(plain(el.getAttribute('title')) || entry.id)}</h2>
+      ${el.getAttribute('text') ? `<p>${richText(el.getAttribute('text'))}</p>` : ''}
+      <div class="chips">${chips(el, ['cost', 'cooldownDays', 'travelDays', 'siteDays', 'startEvent', 'category', 'minChance', 'maxChance', 'setting'])}</div>
+      <p class="muted">${meter
+        ? `Ends on a <b>meter</b> (${esc(label('chanceLabel', 'Progress'))}): no roll; the meter's final value picks the outcome.`
+        : `Ends on a <b>roll</b> against the ${esc(label('chanceLabel', 'Chance of success').toLowerCase())}: the margin (chance less roll) picks the outcome.`}
+        A pursuit is called "${esc(label('pursuitLabel', 'Pursuit'))}"; while it is chosen the window says "${esc(label('choosingName', 'Choosing what to pursue'))}".</p>
+    </div>
+  </div>
+  <div class="links">
+    <div><div class="gsec-h">Phases</div><ul class="script">${kids('Phase').map((p) => `<li><b>${esc(plain(p.getAttribute('name')) || p.getAttribute('id'))}</b>: ${esc(p.getAttribute('dilemmas') || '1')} dilemma(s)${p.getAttribute('stretch') === 'true' ? ', can stretch' : ''}</li>`).join('') || '<li class="muted">None.</li>'}</ul></div>
+    <div><div class="gsec-h">Outcomes, first reached wins</div><ul class="script">${kids('Outcome').map((o) => {
+      const m = o.getAttribute('margin');
+      const when = m == null ? 'otherwise' : meter ? `meter at least ${esc(m)}` : `margin at least ${esc(m)}`;
+      const name = plain(o.getAttribute('name'));
+      return `<li><b>${esc(o.getAttribute('id'))}</b>${name ? ` "${esc(name)}"` : ''}: ${when}${o.getAttribute('risks') ? ` (${esc(o.getAttribute('risks'))} risk)` : ''} → ${idLink(o.getAttribute('event') || '')}</li>`;
+    }).join('') || '<li class="muted">None.</li>'}</ul></div>
+    <div><div class="gsec-h">Pursuits${el.getAttribute('pursuitLabel') ? ` · ${esc(label('pursuitLabel', ''))}` : ''}</div><ul class="script">${pursuits.map((p) => `<li>${idLink(p.id)} <span class="muted">${esc(p.el.getAttribute('risk') || '')} risk${p.el.getAttribute('trophy') ? '' : ', no trophy'}</span></li>`).join('') || '<li class="muted">None yet: add a pursuit for each risk.</li>'}</ul></div>
+  </div>${genericView(el)}`;
+}
+
+function pursuitView(entry) {
+  const el = entry.el;
+  const trophy = el.getAttribute('trophy');
+  return `
+  <div class="story-head">
+    <div class="rarity">Pursuit · ${esc(el.getAttribute('risk') || '')} risk</div>
+    <h2>${esc(plain(el.getAttribute('name')) || entry.id)}</h2>
+    <div class="chips">${chips(el, ['activity', 'trophy', 'cultures', 'terrain', 'weight', 'setting'])}</div>
+    <p class="muted">${trophy ? `The outcome's give_activity_trophy gives ${idLink(trophy)} at its rarity: ${RARITIES.map((r) => `<code>${esc(trophy)}_${r}</code>`).join(', ')}.` : 'No trophy: give_activity_trophy gives nothing for it, and the outcome events give their own rewards.'}</p>
+  </div>${genericView(el)}`;
+}
+
+function autoBandsView(entry) {
+  const el = entry.el;
+  return `
+  <div class="story-head">
+    <div class="rarity">Auto-band rule${el.getAttribute('mode') === 'remove' ? ' · removes it' : ''}</div>
+    <h2>${esc(entry.id)}</h2>
+    <p>Once the game has loaded its troops, makes a band <code>${esc((entry.id.split(':')[0] || 'pack'))}:auto_&lt;troop id&gt;</code> for every troop that matches and that no &lt;Band&gt; names. A &lt;Band&gt; written for a troop always wins.</p>
   </div>${genericView(el)}`;
 }
 
@@ -619,6 +679,9 @@ export function overview(entry) {
   else if (list === 'Spawns/Spawn') body = spawnView(entry);
   else if (list === 'Starts/Start') body = startView(entry);
   else if (list === 'Contracts/Contract') body = contractView(entry);
+  else if (list === 'Activities/Activity') body = activityView(entry);
+  else if (list === 'Activities/Pursuit') body = pursuitView(entry);
+  else if (list === 'Bands/AutoBands') body = autoBandsView(entry);
   else body = `<div class="story-head"><div class="rarity">${esc(kindInfo(entry.kind).label)}</div><h2>${esc(entry.label)}</h2>${entry.el.getAttribute('description') ? `<p>${richText(entry.el.getAttribute('description'))}</p>` : ''}</div>${genericView(entry.el)}`;
   return body + linksSection(entry);
 }

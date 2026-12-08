@@ -27,6 +27,13 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <xs:simpleType name="AutoTier">
+    <xs:restriction base="xs:int">
+      <xs:minInclusive value="0" />
+      <xs:maxInclusive value="10" />
+    </xs:restriction>
+  </xs:simpleType>
+
   <xs:simpleType name="NonEmptyString">
     <xs:restriction base="xs:string">
       <xs:minLength value="1" />
@@ -35,8 +42,8 @@
 
   <xs:element name="Bands">
     <xs:complexType>
-      <xs:sequence>
-        <xs:element name="Band" minOccurs="0" maxOccurs="unbounded">
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Band">
           <xs:complexType>
             <xs:attribute name="id" type="ContentId" use="required" />
             <xs:attribute name="mode" type="BandMode" />
@@ -55,6 +62,7 @@
             <xs:attribute name="name" type="xs:string">
               <xs:annotation><xs:documentation>Display name with a text id, e.g. "{=mypack_band_legionaries}Legionaries". Leave out to use the troop's name.</xs:documentation></xs:annotation>
             </xs:attribute>
+            <xs:attribute name="bandit" type="xs:boolean" />
             <xs:attribute name="optional" type="xs:boolean">
               <xs:annotation><xs:documentation>true if the troop may not be in every game, such as a DLC's or another mod's troop: when the game has no such troop the band is skipped quietly instead of logged as an error. Default false.</xs:documentation></xs:annotation>
             </xs:attribute>
@@ -63,7 +71,38 @@
             </xs:attribute>
           </xs:complexType>
         </xs:element>
-      </xs:sequence>
+        <xs:element name="AutoBands">
+          <xs:annotation><xs:documentation>A rule that makes a band for every game troop it covers that no &lt;Band&gt; names, once the game's troops have loaded: for overhauls with hundreds of troops. Each band gets the id "&lt;rule namespace&gt;:auto_&lt;troop id&gt;", the troop's own culture, a size by tier, and bandit="true" for bandits. A &lt;Band&gt; for the same troop always wins.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="mode" type="BandMode" />
+            <xs:attribute name="recruitable" type="xs:boolean">
+              <xs:annotation><xs:documentation>true (the default) if heroes of each troop's culture can recruit its band from the camp (tiers 2 to 5 only).</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="minTier" type="AutoTier">
+              <xs:annotation><xs:documentation>The lowest troop tier covered. Default 1.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="maxTier" type="AutoTier">
+              <xs:annotation><xs:documentation>The highest troop tier covered. Default 10.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="sizes" type="xs:string">
+              <xs:annotation><xs:documentation>Band sizes by tier from tier 0, each 1 to 50, e.g. "13 13 11 9 8 6 4" (the default). Tiers past the end take the last size.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="occupations" type="xs:string">
+              <xs:annotation><xs:documentation>The game occupations covered, e.g. "soldier mercenary bandit caravanguard" (the default).</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="cultures" type="xs:string">
+              <xs:annotation><xs:documentation>Only troops of these cultures, e.g. "culture:empire vlandia". Leave out for every culture.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="exclude" type="xs:string">
+              <xs:annotation><xs:documentation>Troop ids to leave out, separated by spaces or commas. * matches any run of characters and ? any one, e.g. "mp_* *_contender* troop:borrowed_troop".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="setting" type="xs:string">
+              <xs:annotation><xs:documentation>The setting the rule belongs to, e.g. "calradia", so overhauls can switch it off.</xs:documentation></xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
     </xs:complexType>
   </xs:element>
 </xs:schema>

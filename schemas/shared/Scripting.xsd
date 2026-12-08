@@ -44,6 +44,7 @@
       </xs:enumeration>
       <xs:enumeration value="campaign_founder_is_female" />
       <xs:enumeration value="bands_enabled" />
+      <xs:enumeration value="criminal_contracts_at_least" />
       <xs:enumeration value="settlement_stat">
         <xs:annotation><xs:documentation>A settlement stat is below a value or at least a value. Attributes: stat (security, loyalty, food, prosperity, hearth or militia), below or at_least, [settlement] (a settlement scope, "town" by default).</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -80,6 +81,7 @@
       <xs:enumeration value="artifacts_available" />
       <xs:enumeration value="artifact_forge" />
       <xs:enumeration value="chain_available" />
+      <xs:enumeration value="pet_state" />
       <xs:enumeration value="companion_search" />
       <xs:enumeration value="at_sea" />
       <xs:enumeration value="trait_at_most">
@@ -164,6 +166,30 @@
       <xs:enumeration value="has_hired_adventurer">
         <xs:annotation><xs:documentation>The player has hired an NPC adventurer company that still rides with them (C25). No attributes.</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="activity_enabled">
+        <xs:annotation><xs:documentation>Activities and this activity are switched on in Mod Options, and the activity is loaded. For a ShowIf. Attributes: value (the activity id).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="activity_available">
+        <xs:annotation><xs:documentation>The activity can be planned now: it is on, no outing is under way, it is off cooldown, the player can pay and is free to leave (not in an army, a battle, a siege, a settlement or at sea, nor a prisoner). Attributes: value (the activity id).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="activity_active">
+        <xs:annotation><xs:documentation>An outing is under way; of this activity when value is given. Attributes: [value].</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="activity_risk_is">
+        <xs:annotation><xs:documentation>The outing's chosen pursuit is of one of these risks. Attributes: value (space-separated, such as "medium high").</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="activity_pursuit_is">
+        <xs:annotation><xs:documentation>The outing's chosen pursuit (such as its quarry) is one of these. Attributes: value (space-separated pursuit ids).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="activity_phase_is">
+        <xs:annotation><xs:documentation>The outing's dilemmas are in one of these phases. Attributes: value (space-separated phase ids).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="activity_terrain_is">
+        <xs:annotation><xs:documentation>The outing's site is on one of these terrains, in lower case (forest, plain, steppe...). Attributes: value (space-separated).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="activity_progress_at_least">
+        <xs:annotation><xs:documentation>The outing's choices have added at least this much to its chance. Attributes: value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="scripted">
         <xs:annotation><xs:documentation>Runs a ScriptedCondition by id. Attributes: id.</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -190,6 +216,7 @@
       <xs:enumeration value="give_random_artifact">
         <xs:annotation><xs:documentation>Gives the player a new artifact of a random type with rolled bonuses, to storage: common, or famed or masterwork by chance. Attributes: [famedChance], [masterworkChance] (0 to 1, together at most 1).</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="contract_action" />
       <xs:enumeration value="end_contract">
         <xs:annotation><xs:documentation>In an event a contract started, wins or loses that contract now: how a task contract's dilemma settles it. Does nothing elsewhere. Attributes: outcome (success or failure).</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -230,7 +257,10 @@
         <xs:annotation><xs:documentation>Indexes artifacts by the count of active flags. An optional upgradeArtifacts list replaces artifacts when at least upgradeAtLeast of upgradeFlags are active.</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="artifact_forge" />
+      <xs:enumeration value="pet_action" />
+      <xs:enumeration value="heal_player" />
       <xs:enumeration value="companion_search" />
+      <xs:enumeration value="become_outlaw" />
       <xs:enumeration value="add_skill_xp">
         <xs:annotation><xs:documentation>Gives the scoped hero a direct skill XP award. Attributes: skill, value (1 to 10000), [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -293,6 +323,24 @@
       </xs:enumeration>
       <xs:enumeration value="set_npc_adventurer_hostile">
         <xs:annotation><xs:documentation>Puts an NPC adventurer company at war with the player's faction, or ends that war; a hostile company can't be hired (C25). Attributes: one of adventurer (a named adventurer id) or scope (the hero leading it), [hostile] (false ends the war; true if missing).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="start_activity">
+        <xs:annotation><xs:documentation>Opens the planning map for the activity; its cost is paid when the plan is confirmed. Attributes: value (the activity id).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="choose_activity_pursuit">
+        <xs:annotation><xs:documentation>At the activity's start event: go after the pursuit of this risk, and begin the dilemmas. Attributes: value (low, medium, high or another risk id).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_activity_progress">
+        <xs:annotation><xs:documentation>Moves the outing's chance of success by this many points. Attributes: value (not 0).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="end_activity">
+        <xs:annotation><xs:documentation>Ends the outing at once, with no outcome and no refund. No attributes.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="give_activity_trophy">
+        <xs:annotation><xs:documentation>Gives the trophy of the outing's pursuit at this rarity: its trophy type's &lt;trophy&gt;_&lt;rarity&gt; artifact. Nothing if the pursuit has no trophy. Attributes: value (common, masterwork, famed or illustrious).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="add_activity_rewards">
+        <xs:annotation><xs:documentation>Gives the prestige and renown of the outing's risk, times share. Attributes: [share] (above 0, at most 10; 1 by default).</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="scripted">
         <xs:annotation><xs:documentation>Runs a ScriptedEffect by id. Attributes: id.</xs:documentation></xs:annotation>

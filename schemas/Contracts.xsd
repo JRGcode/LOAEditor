@@ -56,8 +56,13 @@
       <xs:enumeration value="escort_person">
         <xs:annotation><xs:documentation>A townsperson joins the player's party as a companion who can't be hurt or killed, to be brought to another town of the town's faction. Succeeds on entering that town with them; fails if they are taken prisoner or leave the party. They leave the game when it ends. Takes no spawn, item, target, parties or amount; use Ambush for parties that try to stop the player.</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="defend_raid" />
+      <xs:enumeration value="scholar_tour" />
+      <xs:enumeration value="prison_break" />
+      <xs:enumeration value="village_rescue" />
+      <xs:enumeration value="pirate_bounty" />
       <xs:enumeration value="task">
-        <xs:annotation><xs:documentation>A job in the giver's town settled by a skill check, not a fight. Its OnAccept queues the dilemma with start_event (give the event waitForSettlement="town"), and the event's end_contract effect wins or loses it. Fails if time runs out first. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>A job settled by a dilemma. Defaults to town and can target a village or castle. Its OnAccept queues the dilemma with start_event (give the event waitForSettlement="target"), and end_contract resolves it. Takes no spawn, item, parties or amount.</xs:documentation></xs:annotation>
       </xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
@@ -86,6 +91,9 @@
       </xs:enumeration>
       <xs:enumeration value="town">
         <xs:annotation><xs:documentation>The town itself.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="castle">
+        <xs:annotation><xs:documentation>A friendly castle, for task contracts.</xs:documentation></xs:annotation>
       </xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
@@ -160,10 +168,29 @@
                   </xs:attribute>
                 </xs:complexType>
               </xs:element>
+              <xs:element name="Pursuit" minOccurs="0">
+                <xs:complexType>
+                  <xs:attribute name="spawn" type="ContentId" use="required" />
+                  <xs:attribute name="event" type="ContentId" use="required" />
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="Tour" minOccurs="0">
+                <xs:complexType>
+                  <xs:attribute name="event" type="ContentId" use="required" />
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="Scene" minOccurs="0">
+                <xs:complexType>
+                  <xs:attribute name="event" type="ContentId" use="required" />
+                </xs:complexType>
+              </xs:element>
               <xs:element name="Tier" minOccurs="0" maxOccurs="5">
                 <xs:annotation><xs:documentation>One tier: when it opens, what it pays and how many parties it spawns. At least one unless mode="remove".</xs:documentation></xs:annotation>
                 <xs:complexType>
                   <xs:attribute name="level" type="ContractTierLevel" use="required" />
+                  <xs:attribute name="artifactChance" type="xs:decimal" />
+                  <xs:attribute name="famedChance" type="xs:decimal" />
+                  <xs:attribute name="masterworkChance" type="xs:decimal" />
                   <xs:attribute name="renown" type="xs:nonNegativeInteger">
                     <xs:annotation><xs:documentation>The clan renown that opens this tier on the board. Default 0.</xs:documentation></xs:annotation>
                   </xs:attribute>
@@ -196,6 +223,7 @@
               <xs:element name="OnSuccess" type="EffectList" minOccurs="0">
                 <xs:annotation><xs:documentation>Effects when the player succeeds, e.g. change_settlement, change_power, spawn_patrol.</xs:documentation></xs:annotation>
               </xs:element>
+              <xs:element name="OnExceptional" type="EffectList" minOccurs="0" />
               <xs:element name="OnFail" type="EffectList" minOccurs="0">
                 <xs:annotation><xs:documentation>Effects when the player fails or abandons it.</xs:documentation></xs:annotation>
               </xs:element>

@@ -173,6 +173,43 @@ export function contractProblems(el) {
   return out;
 }
 
+/** Rules for activities: venues against settlements, a meter's levels, and a pursuit for every risk. */
+export function activityProblems(el) {
+  const out = [];
+  if (el.getAttribute('mode') === 'remove') return out;
+  const id = el.getAttribute('id');
+  const venues = (el.getAttribute('venue') || 'village').split(/\s+/).filter(Boolean);
+  for (const p of (el.getAttribute('settlements') || '').split(/\s+/).filter(Boolean)) {
+    const kind = p.includes(':') ? p.split(':')[0] : '';
+    if (['town', 'castle', 'village'].includes(kind) && !venues.includes(kind)) out.push({ level: 'error', msg: `settlements names ${p}, but the activity is only held near ${venues.join(', ')}: add ${kind} to venue.` });
+  }
+  if (el.getAttribute('result') === 'meter') {
+    for (const o of el.querySelectorAll(':scope > Outcome[margin]')) {
+      const m = Number(o.getAttribute('margin'));
+      if (m < 0 || m > 100) out.push({ level: 'warn', msg: `Outcome ${o.getAttribute('id')}: a meter runs from 0 to 100, so margin="${o.getAttribute('margin')}" is never reached the way you expect.` });
+    }
+    if ([...el.querySelectorAll(':scope > Outcome')].some((o) => !plain(o.getAttribute('name')))) out.push({ level: 'info', msg: 'Some outcomes have no name: on a meter the window shows the level reached, such as "Distinction".' });
+  }
+  const pursuits = S.entries.filter((e) => e.list === 'Activities/Pursuit' && e.el.getAttribute('activity') === id);
+  for (const r of el.querySelectorAll(':scope > Risk')) {
+    if (!pursuits.some((p) => p.el.getAttribute('risk') === r.getAttribute('id'))) out.push({ level: 'warn', msg: `No pursuit has risk="${r.getAttribute('id')}", so the start event can offer nothing of that risk.` });
+  }
+  return out;
+}
+
+/** Rules for pursuits: a risk its activity has, and a trophy type that makes artifacts. */
+export function pursuitProblems(el) {
+  const out = [];
+  if (el.getAttribute('mode') === 'remove') return out;
+  const act = lookup(el.getAttribute('activity') || '');
+  const risk = el.getAttribute('risk');
+  if (act && risk && !act.el.querySelector(`:scope > Risk[id="${risk}"]`)) out.push({ level: 'error', msg: `${act.id} has no risk "${risk}".` });
+  const trophy = el.getAttribute('trophy');
+  const type = trophy ? lookup(trophy) : null;
+  if (type && type.list === 'Artifacts/ArtifactType' && !type.el.querySelector(':scope > Roll')) out.push({ level: 'error', msg: `The trophy ${trophy} rolls no bonuses, so LOA makes no artifacts from it.` });
+  return out;
+}
+
 /** Everything wrong with a pack: [{ level, msg, entry?, file? }]. */
 export function checkPack(src) {
   const out = [];
@@ -194,6 +231,8 @@ export function checkPack(src) {
     if (e.list === 'Chains/Chain') for (const p of chainProblems(e.el)) add(p);
     if (e.list === 'Starts/Start') for (const p of startProblems(e.el)) add(p);
     if (e.list === 'Contracts/Contract') for (const p of contractProblems(e.el)) add(p);
+    if (e.list === 'Activities/Activity') for (const p of activityProblems(e.el)) add(p);
+    if (e.list === 'Activities/Pursuit') for (const p of pursuitProblems(e.el)) add(p);
     for (const node of [e.el, ...e.el.querySelectorAll('*')]) {
       for (const a of node.attributes) {
         if (node === e.el && a.name === 'id') continue;
@@ -206,6 +245,7 @@ export function checkPack(src) {
         if (a.name === 'settlement' && (node.nodeName === 'Condition' || node.nodeName === 'Effect') && !a.value.includes(':') && a.value !== 'town' && e.list === 'Chains/Chain'
           && ![...e.el.children].some((c) => c.nodeName === 'SaveScope' && c.getAttribute('name') === a.value)) add({ level: 'warn', msg: `${node.getAttribute('type') || node.nodeName}: the story keeps no place called ${a.value}.` });
         if (['settlement', 'suggestedTown', 'spawnNear'].includes(a.name) && /^(town|castle|village|hideout|settlement):/.test(a.value) && S.raw?.game?.settlements.length && !settlementName(a.value)) add({ level: 'warn', msg: `${node.nodeName}: no settlement ${a.value} in the game.` });
+        if (a.name === 'settlements' && node.nodeName === 'Activity' && S.raw?.game?.settlements.length) for (const v of a.value.split(/\s+/).filter(Boolean)) if (!settlementName(v)) add({ level: 'warn', msg: `Activity: no settlement ${v} in the game.` });
       }
     }
   }

@@ -11,6 +11,7 @@ export const S = {
   activePack: null,   // folder of the pack new content goes into
   localizable: new Set(), // "Tag@attr" pairs LOA writes with {=text ids}
   seenValues: new Map(),  // "attr" → Set of values used anywhere
+  generated: new Map(), // generated artifact id → { type: Entry, rarity }
   onNavigate: null,
   onDirty: null,
 };
@@ -47,10 +48,13 @@ export const KINDS = [
   { group: 'Camp', kind: 'Camp/Officer', label: 'Officer posts', one: 'officer post', icon: '🎖️', blurb: 'Posts an attachment opens for a companion.' },
   { group: 'Camp', kind: 'Camp/Purpose', label: 'Company purposes', one: 'purpose', icon: '🎯', blurb: 'What the company is for, with its bonuses.' },
   { group: 'Camp', kind: 'Camp/CultureNames', label: 'Camp names', one: 'name list', icon: '🏷️', blurb: 'Culture-flavoured names for the camp.' },
+  { group: 'Activities', kind: 'Activities/Activity', label: 'Activities', one: 'activity', icon: '🏹', blurb: 'Outings planned from the camp, such as the hunt: a site, phases of dilemmas and a roll or meter that picks the outcome.' },
+  { group: 'Activities', kind: 'Activities/Pursuit', label: 'Pursuits', one: 'pursuit', icon: '🎯', blurb: 'What an activity offers to go after at its site: the hunt\'s quarry, a course of study. Each has a risk and an optional trophy.' },
   { group: 'World', kind: 'Contracts/Contract', label: 'Contracts', one: 'contract', icon: '📃', blurb: 'Jobs town notables post on the board.' },
   { group: 'World', kind: 'Rewards/RewardTable', label: 'Reward tables', one: 'reward table', icon: '🎁', blurb: 'Weighted rewards a pick of three draws from.' },
   { group: 'World', kind: 'Spawns/Spawn', label: 'Map parties', one: 'map party', icon: '🐺', blurb: 'Parties contracts, events and stories put on the map.' },
   { group: 'World', kind: 'Bands/Band', label: 'Bands', one: 'band', icon: '🛡️', blurb: 'Troop bands the camp recruits and rewards hand out.' },
+  { group: 'World', kind: 'Bands/AutoBands', label: 'Auto-band rules', one: 'auto-band rule', icon: '🪄', blurb: 'Rules that make a band for every game troop no band names, so an overhaul\'s troops need no band each.' },
   { group: 'World', kind: 'Adventurers/Goal', label: 'Adventurer goals', one: 'goal', icon: '🗺️', blurb: 'Goals NPC adventurer companies follow.' },
   { group: 'World', kind: 'Adventurers/Job', label: 'Adventurer jobs', one: 'job', icon: '⚒️', blurb: 'Named jobs for NPC adventurers.' },
   { group: 'World', kind: 'Adventurers/Adventurer', label: 'Named adventurers', one: 'named adventurer', icon: '🧔', blurb: 'NPC adventurer companies with a name and bands of their own, which a story or event puts on the map.' },
@@ -151,6 +155,19 @@ export function buildIndex() {
       }
     }
   }
+  // Easy artifacts write text without ids: LOA makes them, so they are not "localizable" for us.
+  // generated artifacts: every artifact type that rolls bonuses has "<type>_<rarity>" for each rarity, unless written out
+  const generated = new Map();
+  for (const e of entries) {
+    if (e.list !== 'Artifacts/ArtifactType' || !e.id || e.el.getAttribute('mode') === 'remove' || !e.el.querySelector(':scope > Roll')) continue;
+    for (const rarity of RARITIES) {
+      const id = `${e.id}_${rarity}`;
+      if (byId.has(id) && !generated.has(id)) continue;
+      generated.set(id, { type: e, rarity });
+      byId.set(id, [e]);
+    }
+  }
+  S.generated = generated;
   // who refers to whom: any attribute whose value is a known id
   const usedBy = new Map();
   for (const e of entries) {
@@ -159,13 +176,14 @@ export function buildIndex() {
         if (node === e.el && a.name === 'id') continue;
         for (const v of refValues(a)) {
           if (!byId.has(v) || v === e.id) continue;
-          if (!usedBy.has(v)) usedBy.set(v, []);
-          usedBy.get(v).push({ entry: e, el: node, attr: a.name });
+          // a generated artifact is used through its type
+          const key = generated.has(v) ? generated.get(v).type.id : v;
+          if (!usedBy.has(key)) usedBy.set(key, []);
+          usedBy.get(key).push({ entry: e, el: node, attr: a.name });
         }
       }
     }
   }
-  // Easy artifacts write text without ids: LOA makes them, so they are not "localizable" for us.
   S.entries = entries;
   S.byId = byId;
   S.usedBy = usedBy;
@@ -176,6 +194,14 @@ export function buildIndex() {
 function refValues(a) {
   if (!a.value.includes(':') || a.value.startsWith('{=')) return [];
   return a.value.includes(' ') ? a.value.split(/\s+/) : [a.value];
+}
+
+export const RARITIES = ['common', 'masterwork', 'famed', 'illustrious'];
+
+/** A generated artifact id ("loa:helm_famed") as "Helm (famed)", or null for any other id. */
+export function generatedLabel(id) {
+  const g = S.generated?.get(id);
+  return g ? `${g.type.label} (${g.rarity})` : null;
 }
 
 /** Ids an entry refers to. */
@@ -305,10 +331,11 @@ export const REF_ATTRS = {
   purpose: ['Camp/Purpose'], officer: ['Camp/Officer'], upgrade: ['Camp/Upgrade'], adventurer: ['Adventurers/Adventurer', 'Adventurers/Job'],
   goal: ['Adventurers/Goal'], dialogue: ['Dialogues/Dialogue'], start: ['Starts/Start'], trait: ['Traits/LeveledTrait'],
   artifacts: ['Artifacts/Artifact'], upgradeArtifacts: ['Artifacts/Artifact'], purposes: ['Camp/Purpose'], fallbackSpawn: ['Spawns/Spawn'], archetype: ['CompanionArchetypes/Archetype'],
+  activity: ['Activities/Activity'], trophy: ['Artifacts/ArtifactType'], startEvent: ['Events/Event'],
 };
 
 export function refListsFor(tag, attr) {
-  if (attr === 'category' && tag === 'Event') return ['Events/Category'];
+  if (attr === 'category' && (tag === 'Event' || tag === 'Activity')) return ['Events/Category'];
   if (attr === 'type' && ['Artifact', 'ArtifactCommission'].includes(tag)) return ['Artifacts/ArtifactType'];
   if (attr === 'template' && tag === 'Spawn') return ['Bands/Band'];
   // scripts name a named NPC adventurer, never a job
@@ -349,6 +376,7 @@ export function suggestions(tag, attr, el) {
   }
   const lists = refListsFor(tag, attr);
   if (lists) for (const e of S.entries) if (lists.includes(e.list) && e.id) out.set(e.id, e.label);
+  if (lists?.includes('Artifacts/Artifact')) for (const id of S.generated?.keys() || []) out.set(id, generatedLabel(id));
   const g = S.raw?.game;
   if (attr === 'stat') for (const s of STATS.flatMap((x) => x.stats)) out.set(s, '');
   if (attr === 'skill') for (const s of SKILLS) out.set(s, '');
@@ -358,6 +386,11 @@ export function suggestions(tag, attr, el) {
     else for (const c of CULTURES) out.set(c, '');
   }
   if (attr === 'settlement' && g && !script) for (const s of g.settlements) if (s.kind !== 'hideout') out.set(`${s.kind}:${s.id}`, placeLabel(s));
+  // an activity's settlements: the places of its venues
+  if (attr === 'settlements' && tag === 'Activity' && g) {
+    const venues = (el?.getAttribute?.('venue') || 'village').split(/\s+/);
+    for (const s of g.settlements) if (venues.includes(s.kind)) out.set(`${s.kind}:${s.id}`, placeLabel(s));
+  }
   if (attr === 'suggestedTown' && g) for (const s of g.settlements) if (s.kind === 'town') out.set(`town:${s.id}`, placeLabel(s));
   if (attr === 'clan' && g) for (const c of g.clans) out.set(`clan:${c.id}`, c.name);
   if (attr === 'template' && g) for (const t of g.partyTemplates) out.set(`party_template:${t}`, '');
@@ -411,5 +444,7 @@ export function idLink(id, text) {
     const town = settlementName(id);
     return `<code title="${escapeHtml(id)}">${escapeHtml(text || town || id)}</code>`;
   }
+  const gen = generatedLabel(id);
+  if (gen) return `<a href="#" class="ref" data-goto="${escapeHtml(e.id)}" title="${escapeHtml(id)}: made from its artifact type">${escapeHtml(text || gen)}</a>`;
   return `<a href="#" class="ref" data-goto="${escapeHtml(id)}" title="${escapeHtml(id)}">${escapeHtml(text || e.label)}</a>`;
 }
