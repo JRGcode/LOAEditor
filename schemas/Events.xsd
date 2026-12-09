@@ -32,6 +32,7 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="companion"><xs:annotation><xs:documentation>One of the player's companions.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="party_companion"><xs:annotation><xs:documentation>A companion travelling in the player's party and not wounded. A start's companion fills a scope of its own name instead.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="noble_here"><xs:annotation><xs:documentation>An adult lord or lady of another clan who is in the settlement in play, or whose clan holds it or is seated there.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="wanderer_here"><xs:annotation><xs:documentation>A wanderer with no clan in the town in play.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="notable_here"><xs:annotation><xs:documentation>A notable of the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="lord_here"><xs:annotation><xs:documentation>A lord in the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>

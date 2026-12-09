@@ -36,6 +36,7 @@
           <xs:enumeration value="village" />
           <xs:enumeration value="town" />
           <xs:enumeration value="castle" />
+          <xs:enumeration value="capital"><xs:annotation><xs:documentation>Each kingdom's capital: its home town, or where that is a castle, the nearest town of its culture. Found from the map, never listed.</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
       </xs:simpleType>
     </xs:list>
@@ -114,6 +115,10 @@
     <xs:attribute name="maxHours" type="xs:positiveInteger"><xs:annotation><xs:documentation>The most hours between dilemmas, 1 to 48; 4 by default.</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="venue" type="ActivityVenueList"><xs:annotation><xs:documentation>The kinds of settlement its grounds lie by, space-separated: village, town, castle. village by default. Raided villages and besieged towns and castles are left out.</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="settlements" type="xs:string"><xs:annotation><xs:documentation>Only these settlements, space-separated, such as "town:town_S5 town:town_V1". Any settlement of its venue if missing.</xs:documentation></xs:annotation></xs:attribute>
+    <xs:attribute name="arrive">
+      <xs:annotation><xs:documentation>site (the default): the party rides to a spot near the settlement and the window opens there. settlement: the party enters the town or castle, and its menu offers "Go to" the activity, which opens the window. Not with a village venue.</xs:documentation></xs:annotation>
+      <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="site" /><xs:enumeration value="settlement" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
     <xs:attribute name="result" type="ActivityResult"><xs:annotation><xs:documentation>roll (the default): one roll against the chance. meter: no roll; the chance is a meter the dilemmas fill, and the outcome goes by where it ends.</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="choosingName" type="xs:string"><xs:annotation><xs:documentation>The phase line while the start event is up, with a {=loa_...} id, such as "Choosing the quarry". Missing: "Choosing what to pursue".</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="choosingText" type="xs:string"><xs:annotation><xs:documentation>The window's status line while the start event is up, with a {=loa_...} id.</xs:documentation></xs:annotation></xs:attribute>
@@ -129,6 +134,7 @@
     <xs:attribute name="activity" type="ContentId" use="required" />
     <xs:attribute name="risk" type="ActivityLocalId" use="required" />
     <xs:attribute name="name" type="xs:string" use="required"><xs:annotation><xs:documentation>Shown as {PURSUIT}, with an article: "a wild boar".</xs:documentation></xs:annotation></xs:attribute>
+    <xs:attribute name="skills" type="xs:string"><xs:annotation><xs:documentation>Space-separated skill ids add_activity_skill_xp trains at the end, such as "Steward Trade".</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="trophy" type="ContentId"><xs:annotation><xs:documentation>An artifact type; give_activity_trophy gives its &lt;trophy&gt;_&lt;rarity&gt; artifact. Missing: the pursuit gives no trophy.</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="cultures" type="xs:string"><xs:annotation><xs:documentation>Culture ids, space-separated, such as "vlandia empire". Any culture if missing.</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="terrain" type="xs:string"><xs:annotation><xs:documentation>Terrains, space-separated, lower case. Any terrain if missing.</xs:documentation></xs:annotation></xs:attribute>

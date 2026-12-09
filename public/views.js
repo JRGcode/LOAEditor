@@ -1,5 +1,6 @@
 // Read-only, friendly views of content: event windows, artifact cards, story maps and readable effects.
 import { S, escapeHtml as esc, plain, idLink, artUrl, humanise, settlementName, kindInfo, lookup, usesOf, RARITIES } from './core.js';
+import { phasesOf, drawCounts, dilemmaRange, lengthText, poolByPhase, poolProblems, SETTING_MIN, SETTING_MAX } from './activity.js';
 
 // ---------- text ----------
 
@@ -293,6 +294,11 @@ function activityView(entry) {
   const kids = (tag) => [...el.querySelectorAll(`:scope > ${tag}`)];
   const pursuits = S.entries.filter((e) => e.list === 'Activities/Pursuit' && e.el.getAttribute('activity') === entry.id);
   const label = (attr, fallback) => plain(el.getAttribute(attr)) || fallback;
+  const pool = poolByPhase(el);
+  const range = dilemmaRange(el);
+  const fewest = drawCounts(phasesOf(el), SETTING_MIN);
+  const most = drawCounts(phasesOf(el), SETTING_MAX);
+  const problems = poolProblems(el);
   return `
   <div class="artifact-card">
     ${artImg(el.getAttribute('art'), 'art square', el.getAttribute('fallbackArt'))}
@@ -300,7 +306,7 @@ function activityView(entry) {
       <div class="rarity">Activity · held near ${esc(venues)}${places.length ? ' (only ' + places.map((p) => esc(settlementName(p) || p)).join(', ') + ')' : ''}</div>
       <h2>${esc(plain(el.getAttribute('title')) || entry.id)}</h2>
       ${el.getAttribute('text') ? `<p>${richText(el.getAttribute('text'))}</p>` : ''}
-      <div class="chips">${chips(el, ['cost', 'cooldownDays', 'travelDays', 'siteDays', 'startEvent', 'category', 'minChance', 'maxChance', 'setting'])}</div>
+      <div class="chips">${chips(el, ['cost', 'cooldownDays', 'travelDays', 'siteDays', 'minHours', 'maxHours', 'startEvent', 'category', 'minChance', 'maxChance', 'setting'])}</div>
       <p class="muted">${meter
         ? `Ends on a <b>meter</b> (${esc(label('chanceLabel', 'Progress'))}): no roll; the meter's final value picks the outcome.`
         : `Ends on a <b>roll</b> against the ${esc(label('chanceLabel', 'Chance of success').toLowerCase())}: the margin (chance less roll) picks the outcome.`}
@@ -308,7 +314,10 @@ function activityView(entry) {
     </div>
   </div>
   <div class="links">
-    <div><div class="gsec-h">Phases</div><ul class="script">${kids('Phase').map((p) => `<li><b>${esc(plain(p.getAttribute('name')) || p.getAttribute('id'))}</b>: ${esc(p.getAttribute('dilemmas') || '1')} dilemma(s)${p.getAttribute('stretch') === 'true' ? ', can stretch' : ''}</li>`).join('') || '<li class="muted">None.</li>'}</ul></div>
+    <div><div class="gsec-h">Phases and dilemmas</div><ul class="script">${pool.rows.map((r, i) => `<li><b>${esc(r.phase.name)}</b>: draws ${fewest[i] === most[i] ? fewest[i] : `${fewest[i]} to ${most[i]}`}${r.phase.stretch ? ' (can stretch)' : ''} from ${r.own.length ? r.own.map((d) => idLink(d.id)).join(', ') : 'no dilemmas of its own'}</li>`).join('') || '<li class="muted">None.</li>'}
+      ${pool.everyPhase.length ? `<li><b>Any phase</b>: ${pool.everyPhase.map((d) => idLink(d.id)).join(', ')}</li>` : ''}</ul>
+      <p class="small">${range.fewest === range.most ? `${range.fewest} dilemmas` : `${range.fewest} to ${range.most} dilemmas (Mod Options' Activity dilemmas, ${SETTING_MIN} to ${SETTING_MAX})`}, ${esc(lengthText(el, range.fewest))} of game time${range.most > range.fewest ? ` at ${range.fewest}` : ''}.</p>
+      ${problems.length ? `<ul class="act-problems">${problems.map((p) => `<li>⚠️ ${esc(p)}</li>`).join('')}</ul>` : ''}</div>
     <div><div class="gsec-h">Outcomes, first reached wins</div><ul class="script">${kids('Outcome').map((o) => {
       const m = o.getAttribute('margin');
       const when = m == null ? 'otherwise' : meter ? `meter at least ${esc(m)}` : `margin at least ${esc(m)}`;

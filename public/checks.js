@@ -2,6 +2,7 @@
 import { S, plain, textId, lookup, settlementName, REF_ATTRS } from './core.js';
 import { checkValue, scriptAttrsFromDoc } from './xsd.js';
 import { declFor, childDecl } from './form.js';
+import { poolProblems } from './activity.js';
 
 /** Schema problems in an element and below: [{ level, msg, el }]. */
 export function schemaProblems(el, decl, out = [], path = '') {
@@ -194,6 +195,8 @@ export function activityProblems(el) {
   for (const r of el.querySelectorAll(':scope > Risk')) {
     if (!pursuits.some((p) => p.el.getAttribute('risk') === r.getAttribute('id'))) out.push({ level: 'warn', msg: `No pursuit has risk="${r.getAttribute('id')}", so the start event can offer nothing of that risk.` });
   }
+  // the dilemma pool: a phase with no dilemmas is skipped, one with too few ends early
+  for (const msg of poolProblems(el)) out.push({ level: 'warn', msg });
   return out;
 }
 

@@ -5,10 +5,11 @@ import { serializeDocument, serializeKeepingLayout, serializeElement, parseXml }
 import { overview, eventWindow, richText } from './views.js';
 import { nodeEditor, declFor } from './form.js';
 import { storyBuilder, newStoryDialog, useAsTemplate } from './story.js';
-import { schemaProblems, eventProblems, chainProblems, startProblems, contractProblems, checkPack } from './checks.js';
+import { schemaProblems, eventProblems, chainProblems, startProblems, contractProblems, activityProblems, pursuitProblems, checkPack } from './checks.js';
 import { modal, settingsDialog, newPackDialog, newEntryDialog, copyEntryDialog } from './dialogs.js';
 import { markdown } from './md.js';
 import { packageDialog } from './package.js';
+import { activityPanel } from './activity.js';
 
 const $ = (sel) => document.querySelector(sel);
 const prefs = JSON.parse(localStorage.getItem('loaeditor.prefs') || '{}');
@@ -352,7 +353,13 @@ function editTab(e) {
     if (e.list === 'Events/Event') right.innerHTML = `<div class="gsec-h">Preview</div>${eventWindow(e.el)}`;
     else right.innerHTML = `<div class="gsec-h">Preview</div><div class="overview">${overview(e)}</div>`;
   };
-  left.appendChild(nodeEditor(e.el, decl, { file: e.file, readonly: e.source.readonly, onChange: () => { clearTimeout(t); t = setTimeout(preview, 250); } }));
+  // an activity gets its length and dilemma pool on top; changes there redraw the whole tab, so the form below
+  // shows the new values, and changes in the form redraw the panel
+  const panel = e.list === 'Activities/Activity'
+    ? activityPanel(e, { readonly: e.source.readonly, gotoEl: ctx.gotoEl, onChange: () => { updateSaveButton(); renderSidebar(); wrap.replaceWith(editTab(e)); } })
+    : null;
+  if (panel) left.appendChild(panel);
+  left.appendChild(nodeEditor(e.el, decl, { file: e.file, readonly: e.source.readonly, onChange: () => { clearTimeout(t); t = setTimeout(() => { preview(); panel?.redraw(); }, 250); } }));
   preview();
   wrap.append(left, right);
   return wrap;
@@ -391,6 +398,8 @@ function problemsOf(e) {
   if (e.list === 'Chains/Chain') out.push(...chainProblems(e.el));
   if (e.list === 'Starts/Start') out.push(...startProblems(e.el));
   if (e.list === 'Contracts/Contract') out.push(...contractProblems(e.el));
+  if (e.list === 'Activities/Activity') out.push(...activityProblems(e.el));
+  if (e.list === 'Activities/Pursuit') out.push(...pursuitProblems(e.el));
   return out;
 }
 

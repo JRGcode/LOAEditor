@@ -310,3 +310,17 @@ textarea.code { font-family: Consolas, monospace; font-size: 12.5px; white-space
 .pk-problems .banner { margin-top: 10px; border-color: #8a3a36; background: #2b1716; }
 .package-done .big-line { font-size: 16px; }
 .package-done code.path { display: inline-block; margin-top: 4px; word-break: break-all; }
+
+/* an activity's length and dilemmas, on its Edit tab */
+.activity-panel { border: 1px solid var(--line); border-radius: 8px; padding: 4px 14px 12px; margin-bottom: 14px; background: #0002; }
+.act-phases { border-collapse: collapse; width: 100%; margin: 4px 0; }
+.act-phases th, .act-phases td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.act-phases th { font-weight: normal; color: var(--muted, #aaa); font-size: 12px; }
+.act-phases tfoot td { border-bottom: 0; }
+.act-phases input.num, .act-time input.num { width: 64px; }
+.act-time { display: flex; gap: 22px; flex-wrap: wrap; margin: 8px 0 2px; }
+.act-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.act-phase { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.act-phase ul.script { margin: 6px 0; }
+.act-problems { margin: 4px 0 10px; padding-left: 4px; list-style: none; color: #e0b060; }
+.act-adopt { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
