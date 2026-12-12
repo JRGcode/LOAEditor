@@ -10,6 +10,11 @@
   <xs:simpleType name="EasySlot">
     <xs:restriction base="xs:string">
       <xs:enumeration value="helmet" />
+      <xs:enumeration value="head" />
+      <xs:enumeration value="shoulders" />
+      <xs:enumeration value="torso" />
+      <xs:enumeration value="arms" />
+      <xs:enumeration value="legs" />
       <xs:enumeration value="helm" />
       <xs:enumeration value="armour" />
       <xs:enumeration value="armor" />

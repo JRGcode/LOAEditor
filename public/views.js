@@ -246,13 +246,12 @@ function artifactView(entry) {
   const el = entry.el;
   const easy = entry.file.root === 'EasyArtifacts';
   const type = el.getAttribute('type') ? lookup(el.getAttribute('type')) : null;
-  const art = el.getAttribute('art') || type?.el.getAttribute('art') || (easy ? slotArt(el.getAttribute('slot')) : '');
-  const rarity = el.getAttribute('rarity') || (easy ? 'famed' : '');
+  const rarity = el.getAttribute('rarity') || (easy ? 'famed' : 'common');
   const bonuses = [...el.children].filter((c) => ['Bonus', 'Modifier'].includes(c.nodeName));
   const generated = !easy && !el.getAttribute('name');
   return `
   <div class="artifact-card rarity-${esc(rarity)}">
-    ${artImg(art, 'art square', el.getAttribute('fallbackArt'))}
+    ${artifactPicture(entry, 'art square')}
     <div>
       <div class="rarity">${esc(RARITY[rarity] || rarity)} ${esc(el.getAttribute('slot') || (type ? plain(type.el.getAttribute('name')) : ''))}${easy ? ' <span class="chip">easy format</span>' : ''}</div>
       <h2>${esc(generated ? `Generated ${RARITY[rarity] || ''} ${type ? plain(type.el.getAttribute('name')) : 'artifact'}` : plain(el.getAttribute('name')))}</h2>
@@ -264,8 +263,37 @@ function artifactView(entry) {
   </div>`;
 }
 
-const SLOT_ART = { helmet: 'helm', helm: 'helm', armour: 'armour', armor: 'armour', weapon: 'blade', regalia: 'circlet', trinket: 'charm', banner: 'standard', war_table: 'war_table', reliquary: 'reliquary', trophy_rack: 'trophy_rack' };
-const slotArt = (slot) => (SLOT_ART[slot] ? `LOA/LoaArt/artifact/${SLOT_ART[slot]}` : '');
+const SLOT_ART = { head: 'helm', helmet: 'helm', helm: 'helm', shoulders: 'shoulders', torso: 'armour', armour: 'armour', armor: 'armour', arms: 'arms', legs: 'legs', weapon: 'blade', regalia: 'circlet', trinket: 'charm', banner: 'standard', war_table: 'war_table', reliquary: 'reliquary', trophy_rack: 'trophy_rack' };
+const ARTIFACT_ART = 'LOA/LoaArt/artifact/';
+
+export function artifactPicture(entry, className) {
+  const el = entry.el;
+  const easy = entry.file.root === 'EasyArtifacts';
+  const rarity = el.getAttribute('rarity') || (easy ? 'famed' : 'common');
+  const slot = SLOT_ART[el.getAttribute('slot')];
+  const type = lookup(el.getAttribute('type'));
+  const typeArt = type?.el.getAttribute('art') || (easy && slot ? ARTIFACT_ART + slot : '');
+  const defaultArt = ARTIFACT_ART + 'default';
+  const candidates = [...new Set([el.getAttribute('art'), el.getAttribute('fallbackArt'),
+    typeArt && typeArt + '_' + rarity, typeArt, defaultArt].filter(Boolean))];
+  const art = candidates.map((path) => {
+    const framed = RARITIES.slice(1).includes(rarity) && path.startsWith(ARTIFACT_ART) && (path === typeArt || path === defaultArt);
+    return [artUrl(path), framed ? artUrl(ARTIFACT_ART + 'frame/' + rarity) : ''];
+  });
+  const [[picture, ring], ...fallbacks] = art;
+  return `<div class="${className} artifact-picture">
+    <img src="${esc(picture)}" alt="" data-fallbacks="${esc(JSON.stringify(fallbacks))}"
+         onerror="const rest=JSON.parse(this.dataset.fallbacks); const next=rest.shift(); const ring=this.nextElementSibling; if(!next){this.parentNode.classList.add('noart');ring.remove();this.remove();return;} this.dataset.fallbacks=JSON.stringify(rest);ring.hidden=!next[1];if(next[1])ring.src=next[1];this.src=next[0];">
+    <img class="rarity-frame" alt="" ${ring ? `src="${esc(ring)}"` : 'hidden'} onerror="this.hidden=true">
+  </div>`;
+}
+
+function equipmentView(entry) {
+  return `<div class="artifact-card">
+    ${artImg(entry.el.getAttribute('art'), 'art equipment-silhouette')}
+    <div><h2>${esc(entry.label)}</h2><p class="muted">This image sits behind the equipment slots in the Artifacts menu.</p></div>
+  </div>${genericView(entry.el)}`;
+}
 
 function artifactTypeView(entry) {
   const el = entry.el;
@@ -681,6 +709,7 @@ export function overview(entry) {
   let body;
   if (list === 'Artifacts/Artifact') body = artifactView(entry);
   else if (list === 'Artifacts/ArtifactType') body = artifactTypeView(entry);
+  else if (list === 'Artifacts/ArtifactEquipment') body = equipmentView(entry);
   else if (list === 'Events/Event') body = eventView(entry);
   else if (list === 'Decisions/Decision') body = decisionView(entry);
   else if (list === 'Camp/Upgrade') body = upgradeView(entry);

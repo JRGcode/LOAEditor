@@ -42,6 +42,7 @@ export const KINDS = [
   { group: 'Stories', kind: 'Events/Category', label: 'Event categories', one: 'event category', icon: '🗂️', blurb: 'Events in a category share a cooldown.' },
   { group: 'Artifacts', kind: 'Artifacts/Artifact', alias: ['EasyArtifacts/Artifact'], label: 'Artifacts', one: 'artifact', icon: '🗡️', blurb: 'Items the adventurer or the camp equips for bonuses.' },
   { group: 'Artifacts', kind: 'Artifacts/ArtifactType', label: 'Artifact types', one: 'artifact type', icon: '🧩', blurb: 'A slot\'s name and the bonuses generated artifacts roll.' },
+  { group: 'Artifacts', kind: 'Artifacts/ArtifactEquipment', label: 'Equipment silhouettes', one: 'equipment silhouette', icon: '👤', blurb: 'Replace the image behind the equipment slots.' },
   { group: 'Artifacts', kind: 'Artifacts/ArtifactNames', label: 'Name lists', one: 'name list', icon: '🔤', blurb: 'Words generated artifact names use, per culture.' },
   { group: 'Artifacts', kind: 'Artifacts/ArtifactCommission', label: 'Expeditions', one: 'expedition', icon: '🧭', blurb: 'Commissions that send a traveller to find an artifact.' },
   { group: 'Camp', kind: 'Camp/Upgrade', label: 'Camp buildings', one: 'camp building', icon: '⛺', blurb: 'Upgrades with up to five tiers and attachments.' },

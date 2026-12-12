@@ -2,7 +2,7 @@
 import { S, api, h, escapeHtml as esc, plain, toast, loadSources, buildIndex, KINDS, kindInfo, entriesOfList, lookup, activeSource, dirtyFiles, addTextIds, artUrl } from './core.js';
 import { SchemaSet } from './xsd.js';
 import { serializeDocument, serializeKeepingLayout, serializeElement, parseXml } from './xml.js';
-import { overview, eventWindow, richText } from './views.js';
+import { overview, eventWindow, richText, artifactPicture } from './views.js';
 import { nodeEditor, declFor } from './form.js';
 import { storyBuilder, newStoryDialog, useAsTemplate } from './story.js';
 import { schemaProblems, eventProblems, chainProblems, startProblems, contractProblems, activityProblems, pursuitProblems, checkPack } from './checks.js';
@@ -206,6 +206,7 @@ function summaryOf(e) {
 }
 
 function artOf(e) {
+  if (e.list === 'Artifacts/Artifact') return artifactPicture(e, 'artifact-thumbnail');
   const a = e.el.getAttribute('art') || (e.el.getAttribute('type') && lookup(e.el.getAttribute('type'))?.el.getAttribute('art'));
   return a ? `<img src="${artUrl(a)}" loading="lazy" onerror="this.remove()">` : '';
 }

@@ -112,6 +112,11 @@ select optgroup { color: var(--gold2); }
 .row-card:hover { border-color: var(--gold); text-decoration: none; }
 .thumb { width: 54px; height: 54px; flex: none; border-radius: 6px; background: #0004; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.artifact-picture { position: relative; }
+.artifact-thumbnail { width: 100%; height: 100%; }
+.artifact-picture .rarity-frame { position: absolute; inset: 0; pointer-events: none; }
+.equipment-silhouette { width: 143px; height: 190px; flex: none; }
+.equipment-silhouette img { object-fit: contain; }
 .btnrow { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .btnrow.right { justify-content: flex-end; margin-top: -34px; }
 

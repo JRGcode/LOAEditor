@@ -26,6 +26,9 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="helmet" />
       <xs:enumeration value="armour" />
+      <xs:enumeration value="shoulders" />
+      <xs:enumeration value="arms" />
+      <xs:enumeration value="legs" />
       <xs:enumeration value="weapon" />
       <xs:enumeration value="regalia" />
       <xs:enumeration value="trinket" />
@@ -33,6 +36,22 @@
       <xs:enumeration value="war_table" />
       <xs:enumeration value="reliquary" />
       <xs:enumeration value="trophy_rack" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ArtifactWeaponFamily">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="sword" />
+      <xs:enumeration value="dagger" />
+      <xs:enumeration value="axe" />
+      <xs:enumeration value="mace" />
+      <xs:enumeration value="polearm" />
+      <xs:enumeration value="bow" />
+      <xs:enumeration value="crossbow" />
+      <xs:enumeration value="sling" />
+      <xs:enumeration value="javelin" />
+      <xs:enumeration value="throwing_axe" />
+      <xs:enumeration value="throwing_knife" />
     </xs:restriction>
   </xs:simpleType>
 
@@ -79,8 +98,18 @@
   <xs:element name="Artifacts">
     <xs:complexType>
       <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="ArtifactEquipment">
+          <xs:annotation><xs:documentation>Replaces the silhouette behind the equipment slots. The last definition loaded supplies the image.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:attribute name="id" type="ContentId" use="required" />
+            <xs:attribute name="name" type="xs:string" />
+            <xs:attribute name="art" type="ArtifactArt" use="required">
+              <xs:annotation><xs:documentation>Transparent equipment silhouette PNG, as a module-relative path without .png.</xs:documentation></xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
         <xs:element name="ArtifactType">
-          <xs:annotation><xs:documentation>A kind of artifact: its slot, the word that ends a generated name, and what it can roll.</xs:documentation></xs:annotation>
+          <xs:annotation><xs:documentation>An artifact type defines its slot, the item noun in a generated name, and the bonuses it can roll.</xs:documentation></xs:annotation>
           <xs:complexType>
             <xs:sequence>
               <xs:element name="Roll" minOccurs="0" maxOccurs="24">
@@ -103,8 +132,9 @@
             <xs:attribute name="id" type="ContentId" use="required" />
             <xs:attribute name="mode" type="ArtifactMode" />
             <xs:attribute name="slot" type="ArtifactSlot" />
+            <xs:attribute name="weapon" type="ArtifactWeaponFamily" />
             <xs:attribute name="name" type="xs:string"><xs:annotation><xs:documentation>The type's name, e.g. "{=mypack_type_helm}Helm".</xs:documentation></xs:annotation></xs:attribute>
-            <xs:attribute name="noun" type="xs:string"><xs:annotation><xs:documentation>The last word of a generated name. The name if left out.</xs:documentation></xs:annotation></xs:attribute>
+            <xs:attribute name="noun" type="xs:string"><xs:annotation><xs:documentation>The item noun in a generated name. Defaults to the type name.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="art" type="ArtifactArt"><xs:annotation><xs:documentation>The type's art, without .png. The screen shows &lt;art&gt;_&lt;rarity&gt; (e.g. helm_famed) for an artifact of that rarity, else this, else the default.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="value" type="xs:float"><xs:annotation><xs:documentation>What merchants pay for this type against the rarity's price: 1 (the default) for the usual, more for mail or a blade, less for a charm. Above 0, at most 100.</xs:documentation></xs:annotation></xs:attribute>
             <xs:attribute name="illustriousDescription" type="xs:string" />
@@ -156,15 +186,21 @@
           </xs:complexType>
         </xs:element>
         <xs:element name="ArtifactNames">
-          <xs:annotation><xs:documentation>Words for generated names: a culture's adjective and middle words, or culture="any" for words any culture can use.</xs:documentation></xs:annotation>
+          <xs:annotation><xs:documentation>Words for generated names: a culture's adjective, dedication words and rarity-specific quality prefixes. Use culture="any" for shared words.</xs:documentation></xs:annotation>
           <xs:complexType>
-            <xs:sequence>
-              <xs:element name="Word" minOccurs="0" maxOccurs="unbounded">
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="Word">
                 <xs:complexType>
                   <xs:attribute name="text" type="xs:string" use="required" />
                 </xs:complexType>
               </xs:element>
-            </xs:sequence>
+              <xs:element name="Quality">
+                <xs:complexType>
+                  <xs:attribute name="rarity" type="ArtifactRarity" use="required" />
+                  <xs:attribute name="text" type="xs:string" use="required" />
+                </xs:complexType>
+              </xs:element>
+            </xs:choice>
             <xs:attribute name="id" type="ContentId" use="required" />
             <xs:attribute name="mode" type="ArtifactMode" />
             <xs:attribute name="culture" type="xs:string" />
