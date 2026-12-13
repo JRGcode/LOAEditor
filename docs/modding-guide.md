@@ -933,3 +933,18 @@ Use the `town_night` trigger for events rolled once per night while the player's
 Use `village_rescue` with `<Scene event="pack:clue" />`. The clue uses `waitForSettlement="stop"` and the `learn_villa_entrance` contract action. It unlocks the installed StoryMode villa mission from the target village menu. `prison_break` selects a prisoner held in a native dungeon. `pirate_bounty` tracks a native pirate crew from a port and requires War Sails and a ship at acceptance.
 
 On any contract tier, `artifactChance` gives the chance of an additional random artifact on success. `famedChance` and `masterworkChance` are conditional rarity weights after the first roll succeeds. The remainder is the common weight. Use `sea_travel` with `at_sea` for War Sails events rolled while under sail.
+
+## Locations
+
+A `<Locations>` file lists places that give trait XP the first time each hero visits, like CK3's points of interest.
+
+```xml
+<Locations>
+  <Location id="mypack:old_library" settlement="town:town_ES4" trait="loa:roadwise" xp="30"
+            name="{=mypack_library_name}The Old Library" text="{=mypack_library_text}Shelves older than the walls." />
+</Locations>
+```
+
+`settlement` is `town:`, `castle:` or `village:` and the game's id. `trait` is a leveled trait id or a personality
+trait (mercy, valor, honor, generosity, calculating). Entering the settlement shows `loa:location_visit`, or the event
+named by `event`; that event's option needs the `claim_location` effect, and can use {LOCATION} and {LOCATION_TEXT}.

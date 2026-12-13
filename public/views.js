@@ -128,6 +128,7 @@ const EFF = {
   add_skill_xp: (e) => `<b>+${esc(e.getAttribute('value'))}</b> ${esc(e.getAttribute('skill'))} XP`,
   change_relation: (e) => `Relation <b>${signed(num(e.getAttribute('value')))}</b>`,
   wound_troops: (e) => `Wound <b>${Math.round(num(e.getAttribute('share')) * 100)}%</b> of the troops`,
+  claim_location: () => 'Give the location\'s trait XP and mark it visited',
   spawn_party: (e) => `Spawn the party ${idLink(e.getAttribute('spawn'))}${e.getAttribute('tier') ? ` (tier ${esc(e.getAttribute('tier'))})` : ''}${e.getAttribute('attack') === 'true' ? ', and it <b class="neg">attacks you at once</b>' : ''}`,
   shift_trait_level: (e) => `${num(e.getAttribute('value')) < 0 ? 'Lower' : 'Raise'} <b>${esc(humanise(e.getAttribute('trait')))}</b> one level`,
   unlock_band: (e) => `Unlock the band ${idLink(e.getAttribute('band'))}`,
@@ -704,6 +705,19 @@ function startView(entry) {
   ${genericView(el)}`;
 }
 
+function locationView(entry) {
+  const el = entry.el;
+  const at = el.getAttribute('settlement') || '';
+  const trait = el.getAttribute('trait') || '';
+  return `<div class="story-head">
+    <div class="rarity">Location · ${esc(settlementName(at) || at || 'no settlement')}</div>
+    <h2>${esc(entry.label)}</h2>
+    <p>${richText(el.getAttribute('text') || '')}</p>
+    <p class="small">First visit by each hero: <b class="pos">+${esc(el.getAttribute('xp') || '?')} XP</b> ${trait.includes(':') ? idLink(trait) : esc(humanise(trait))}.
+      Shown with <code>${esc(el.getAttribute('event') || 'loa:location_visit')}</code>.</p>
+  </div>`;
+}
+
 export function overview(entry) {
   const list = entry.list;
   let body;
@@ -715,6 +729,7 @@ export function overview(entry) {
   else if (list === 'Camp/Upgrade') body = upgradeView(entry);
   else if (list === 'Chains/Chain') body = chainView(entry);
   else if (list === 'Spawns/Spawn') body = spawnView(entry);
+  else if (list === 'Locations/Location') body = locationView(entry);
   else if (list === 'Starts/Start') body = startView(entry);
   else if (list === 'Contracts/Contract') body = contractView(entry);
   else if (list === 'Activities/Activity') body = activityView(entry);

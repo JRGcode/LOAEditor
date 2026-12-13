@@ -53,6 +53,7 @@ export const KINDS = [
   { group: 'Activities', kind: 'Activities/Pursuit', label: 'Pursuits', one: 'pursuit', icon: '🎯', blurb: 'What an activity offers to go after at its site: the hunt\'s quarry, a course of study. Each has a risk and an optional trophy.' },
   { group: 'World', kind: 'Contracts/Contract', label: 'Contracts', one: 'contract', icon: '📃', blurb: 'Jobs town notables post on the board.' },
   { group: 'World', kind: 'Rewards/RewardTable', label: 'Reward tables', one: 'reward table', icon: '🎁', blurb: 'Weighted rewards a pick of three draws from.' },
+  { group: 'World', kind: 'Locations/Location', label: 'Locations', one: 'location', icon: '📍', blurb: 'Places that give trait XP the first time each hero visits, such as the realm capitals.' },
   { group: 'World', kind: 'Spawns/Spawn', label: 'Map parties', one: 'map party', icon: '🐺', blurb: 'Parties contracts, events and stories put on the map.' },
   { group: 'World', kind: 'Bands/Band', label: 'Bands', one: 'band', icon: '🛡️', blurb: 'Troop bands the camp recruits and rewards hand out.' },
   { group: 'World', kind: 'Bands/AutoBands', label: 'Auto-band rules', one: 'auto-band rule', icon: '🪄', blurb: 'Rules that make a band for every game troop no band names, so an overhaul\'s troops need no band each.' },

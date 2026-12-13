@@ -78,6 +78,10 @@
       <xs:enumeration value="leveled_trait_at_least" />
       <xs:enumeration value="event_available" />
       <xs:enumeration value="can_recruit_wanderer" />
+      <xs:enumeration value="can_recruit_picked_band"><xs:annotation><xs:documentation>The band a recruitable_band scope picked has room and can be paid for. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="ambush_available"><xs:annotation><xs:documentation>In a town where the player can be set upon.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="duel_available"><xs:annotation><xs:documentation>In a town with an arena, and fit to fight.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="escape_available"><xs:annotation><xs:documentation>The stealth escape mission can run now.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="artifacts_available" />
       <xs:enumeration value="artifact_forge" />
       <xs:enumeration value="chain_available" />
@@ -252,6 +256,11 @@
       <xs:enumeration value="renounce_leveled_trait" />
       <xs:enumeration value="shift_trait_level"><xs:annotation><xs:documentation>Moves a Bannerlord personality trait one level. Attributes: trait and value (-1 or 1).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="recruit_wanderer" />
+      <xs:enumeration value="claim_location"><xs:annotation><xs:documentation>In a location's acknowledgement event: gives its trait XP and marks it seen for this hero.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="recruit_picked_band"><xs:annotation><xs:documentation>Recruits the band a recruitable_band scope picked, at the camp price. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="start_ambush"><xs:annotation><xs:documentation>Starts a street fight with bandits, settles the gold and queues a follow-up. Attributes: success, failure (event ids).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="start_duel"><xs:annotation><xs:documentation>Starts an arena duel and queues a follow-up for how it ends. Attributes: success, failure (event ids).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="start_escape"><xs:annotation><xs:documentation>Starts a stealth escape mission and queues a follow-up for how it ends. Attributes: success, failure (event ids).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="wound_companion" />
       <xs:enumeration value="give_artifact_by_flags">
         <xs:annotation><xs:documentation>Indexes artifacts by the count of active flags. An optional upgradeArtifacts list replaces artifacts when at least upgradeAtLeast of upgradeFlags are active.</xs:documentation></xs:annotation>
@@ -389,6 +398,8 @@
     <xs:attribute name="source" type="xs:string" />
     <xs:attribute name="sourceId" type="xs:string" />
     <xs:attribute name="id" type="xs:string" />
+    <xs:attribute name="success" type="xs:string" />
+    <xs:attribute name="failure" type="xs:string" />
     <xs:attribute name="band" type="xs:string">
       <xs:annotation><xs:documentation>A band id, for unlock_band and band_unlocked.</xs:documentation></xs:annotation>
     </xs:attribute>

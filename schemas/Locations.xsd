@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Locations: places that give trait XP the first time each hero visits, as CK3's travel points of interest do.
+  Entering the settlement shows the acknowledgement event (loa:location_visit unless the location names its own),
+  whose option uses claim_location. {LOCATION} and {LOCATION_TEXT} in that event are this entry's name and text.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:include schemaLocation="shared/Scripting.xsd" />
+
+  <xs:complexType name="Location">
+    <xs:attribute name="id" type="ContentId" use="required" />
+    <xs:attribute name="mode" type="ContentMode" />
+    <xs:attribute name="settlement" type="xs:string">
+      <xs:annotation><xs:documentation>The settlement, e.g. town:town_ES4, castle:id or village:id.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="name" type="xs:string" />
+    <xs:attribute name="text" type="xs:string">
+      <xs:annotation><xs:documentation>What the visitor sees there.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="trait" type="xs:string">
+      <xs:annotation><xs:documentation>A leveled trait id such as loa:roadwise, or mercy, valor, honor, generosity or calculating.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="xp" type="xs:positiveInteger">
+      <xs:annotation><xs:documentation>Trait XP on the first visit, 1 to 500.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="event" type="ContentId">
+      <xs:annotation><xs:documentation>The acknowledgement event. loa:location_visit if left out.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="setting" type="xs:string" />
+  </xs:complexType>
+
+  <xs:element name="Locations">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Location" type="Location" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -15,6 +15,7 @@
       <xs:enumeration value="settlement_entered"><xs:annotation><xs:documentation>Rolled when the player enters a settlement. Its "town" settlement scope is that settlement.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="sea_travel" />
       <xs:enumeration value="town_night" />
+      <xs:enumeration value="road_night"><xs:annotation><xs:documentation>Rolled once a night while the party is on the road, not in a settlement, at sea or in an army.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="pet_daily" />
       <xs:enumeration value="town_wait"><xs:annotation><xs:documentation>Rolled on the daily tick while the player is actively waiting in a town. Its "town" settlement scope is that town.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="battle_won"><xs:annotation><xs:documentation>Rolled after a battle the player's side won.</xs:documentation></xs:annotation></xs:enumeration>
@@ -38,6 +39,7 @@
       <xs:enumeration value="lord_here"><xs:annotation><xs:documentation>A lord in the settlement in play.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="random_lord"><xs:annotation><xs:documentation>Any living adult lord.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="random_notable"><xs:annotation><xs:documentation>Any living adult notable.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="recruitable_band"><xs:annotation><xs:documentation>Not a hero: a random band the camp would offer now. {SCOPE}, {SCOPE_MEN} and {SCOPE_PRICE} work in text.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="mother" />
       <xs:enumeration value="father" />
       <xs:enumeration value="brother" />
