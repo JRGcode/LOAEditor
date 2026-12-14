@@ -200,6 +200,9 @@
                 <xs:annotation><xs:documentation>One tier: when it opens, what it pays and how many parties it spawns. At least one unless mode="remove".</xs:documentation></xs:annotation>
                 <xs:complexType>
                   <xs:attribute name="level" type="ContractTierLevel" use="required" />
+                  <xs:attribute name="gearTier" type="xs:nonNegativeInteger">
+                    <xs:annotation><xs:documentation>On success the player is given one random piece of equipment of this tier, 1 to 6. 0 or left out for none.</xs:documentation></xs:annotation>
+                  </xs:attribute>
                   <xs:attribute name="artifactChance" type="xs:decimal" />
                   <xs:attribute name="famedChance" type="xs:decimal" />
                   <xs:attribute name="masterworkChance" type="xs:decimal" />
