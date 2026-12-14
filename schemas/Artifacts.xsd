@@ -36,6 +36,7 @@
       <xs:enumeration value="war_table" />
       <xs:enumeration value="reliquary" />
       <xs:enumeration value="trophy_rack" />
+      <xs:enumeration value="figurehead" />
     </xs:restriction>
   </xs:simpleType>
 

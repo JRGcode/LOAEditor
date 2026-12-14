@@ -32,6 +32,8 @@
       <xs:enumeration value="attribute"><xs:annotation><xs:documentation>min to max unspent attribute points (1 to 5).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="focus"><xs:annotation><xs:documentation>min to max unspent focus points (1 to 5).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="artifact"><xs:annotation><xs:documentation>The artifact named by artifact (C12). A unique one the player holds is never drawn, nor any while artifacts are switched off.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="gear"><xs:annotation><xs:documentation>A random piece of game equipment of the slot named by gear, between tier min and max (1 to 6), to the inventory.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="item"><xs:annotation><xs:documentation>min to max of the game item named by item, to the inventory.</xs:documentation></xs:annotation></xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
 
@@ -86,6 +88,12 @@
                   </xs:attribute>
                   <xs:attribute name="artifact" type="ContentId">
                     <xs:annotation><xs:documentation>For artifact: the artifact id, e.g. loa:wolf_helm.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="gear" type="GearSlot">
+                    <xs:annotation><xs:documentation>For gear: the kind of equipment.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="item" type="xs:string">
+                    <xs:annotation><xs:documentation>For item: the game item, e.g. item:grain.</xs:documentation></xs:annotation>
                   </xs:attribute>
                   <xs:attribute name="skill" type="RewardSkill">
                     <xs:annotation><xs:documentation>For skill: the game's skill id, e.g. Throwing, or any.</xs:documentation></xs:annotation>

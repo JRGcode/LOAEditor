@@ -18,6 +18,7 @@
 
   <xs:simpleType name="DialogueEntry">
     <xs:restriction base="xs:string">
+      <xs:enumeration value="companion"><xs:annotation><xs:documentation>An entry line when talking to one of your companions.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="none"><xs:annotation><xs:documentation>Only the loa.play_dialogue console command starts it.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="lord"><xs:annotation><xs:documentation>An entry line when talking to a lord.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="notable"><xs:annotation><xs:documentation>An entry line when talking to a notable.</xs:documentation></xs:annotation></xs:enumeration>

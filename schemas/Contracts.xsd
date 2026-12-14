@@ -61,6 +61,15 @@
       <xs:enumeration value="prison_break" />
       <xs:enumeration value="village_rescue" />
       <xs:enumeration value="pirate_bounty" />
+      <xs:enumeration value="win_board_game">
+        <xs:annotation><xs:documentation>Win a board game in the giver's town tavern or keep; a loss fails it. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="take_alley">
+        <xs:annotation><xs:documentation>Take an alley in the giver's town from its gang, the game's own way; only posted while one can be taken. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="smith_weapon">
+        <xs:annotation><xs:documentation>Forge a weapon of a rolled kind, of tier level plus one or better, and hand it over in the giver's town. The difficulty is rolled among the tiers open to the player. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="win_tournament">
         <xs:annotation><xs:documentation>Win the tournament running in the giver's town or one nearby; only posted while there is one. Fails if anyone else wins it. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -279,6 +288,9 @@
             </xs:attribute>
             <xs:attribute name="purposes" type="xs:string">
               <xs:annotation><xs:documentation>Company purposes that see it three times as often, space separated, e.g. "loa:mercenary loa:freebooter".</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="ownKills" type="xs:boolean">
+              <xs:annotation><xs:documentation>For beat_parties: only bands the player beats count. A band beaten by anyone else cancels the contract.</xs:documentation></xs:annotation>
             </xs:attribute>
             <xs:attribute name="longRoutes" type="xs:boolean">
               <xs:annotation><xs:documentation>Allow longer land routes to towns across peaceful borders, for escort, transport and escort_person.</xs:documentation></xs:annotation>

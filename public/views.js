@@ -117,6 +117,7 @@ const EFF = {
     const o = e.getAttribute('outcome');
     return o === 'success' ? 'The contract <b class="pos">succeeds</b>' : o === 'failure' ? 'The contract <b class="neg">fails</b>' : o === 'cancel' ? 'The contract <b>is cancelled</b>' : `End the contract${o ? ` (${esc(o)})` : ' <span class="muted">(no outcome set)</span>'}`;
   },
+  give_gear: (e) => `Gain a tier ${esc(e.getAttribute('tier') || '?')} ${esc(humanise(e.getAttribute('gear') || 'equipment'))}`,
   give_random_artifact: (e) => {
     const odds = [['famedChance', 'famed'], ['masterworkChance', 'masterwork']].filter(([a]) => num(e.getAttribute(a)) > 0).map(([a, w]) => `<b>${Math.round(num(e.getAttribute(a)) * 1000) / 10}%</b> ${w}`);
     return `Gain a random artifact${odds.length ? ` <span class="muted">(${odds.join(', ')})</span>` : ''}`;

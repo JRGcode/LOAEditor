@@ -10,6 +10,28 @@
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
 
+  <xs:simpleType name="GearSlot">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="any" />
+      <xs:enumeration value="armour" />
+      <xs:enumeration value="weapon" />
+      <xs:enumeration value="helm" />
+      <xs:enumeration value="body" />
+      <xs:enumeration value="gloves" />
+      <xs:enumeration value="legs" />
+      <xs:enumeration value="cape" />
+      <xs:enumeration value="one_handed" />
+      <xs:enumeration value="two_handed" />
+      <xs:enumeration value="polearm" />
+      <xs:enumeration value="bow" />
+      <xs:enumeration value="crossbow" />
+      <xs:enumeration value="thrown" />
+      <xs:enumeration value="shield" />
+      <xs:enumeration value="horse" />
+      <xs:enumeration value="harness" />
+    </xs:restriction>
+  </xs:simpleType>
+
   <xs:simpleType name="ScriptTypeNamePattern">
     <xs:restriction base="xs:string">
       <xs:pattern value="[a-z][a-z0-9_]*" />
@@ -91,6 +113,11 @@
       <xs:enumeration value="pet_state" />
       <xs:enumeration value="companion_search" />
       <xs:enumeration value="at_sea" />
+      <xs:enumeration value="weather_is"><xs:annotation><xs:documentation>The weather over the party. Attributes: kind (clear, rain, snow or storm).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="can_form_caravan"><xs:annotation><xs:documentation>A companion can lead a caravan from the town in scope. Attributes: [percent] of the price the player must be able to pay.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="can_afford_bride"><xs:annotation><xs:documentation>The player holds the dowry the scoped noble's family expects. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="can_court"><xs:annotation><xs:documentation>The player is grown and unmarried, and can marry the scoped hero if one is named. Attributes: [scope], [kind] (companion or noble).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="can_receive_ship"><xs:annotation><xs:documentation>War Sails is active and the town in scope has a port.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="trait_at_most">
         <xs:annotation><xs:documentation>The scoped hero's trait is at most this level (C15). Attributes: trait, value, [scope].</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -220,6 +247,9 @@
       <xs:enumeration value="give_artifact">
         <xs:annotation><xs:documentation>Gives the player an artifact, to storage (C12). A unique one already held is skipped. Attributes: artifact (an artifact id, e.g. "loa:wolf_helm").</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="give_gear">
+        <xs:annotation><xs:documentation>Puts a random piece of game equipment in the player's inventory. Attributes: gear (a slot such as weapon, armour, helm, horse or any), tier (1 to 6).</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="give_random_artifact">
         <xs:annotation><xs:documentation>Gives the player a new artifact of a random type with rolled bonuses, to storage: common, or famed or masterwork by chance. Attributes: [famedChance], [masterworkChance] (0 to 1, together at most 1).</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -262,6 +292,9 @@
       <xs:enumeration value="claim_location"><xs:annotation><xs:documentation>In a location's acknowledgement event: gives its trait XP and marks it seen for this hero.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="buy_workshop"><xs:annotation><xs:documentation>Makes the player owner of a workshop in the town in scope for a share of its price. Attributes: percent (1 to 100).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="add_town_crime"><xs:annotation><xs:documentation>Adds crime rating with the faction that governs the town in scope. Attributes: value (up to 100).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="form_caravan"><xs:annotation><xs:documentation>A companion leads a new caravan from the town in scope. Attributes: percent (1 to 100) of the price.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="marry_hero"><xs:annotation><xs:documentation>Marries the player to the scoped companion or noble. Attributes: scope, [elope].</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="give_ship"><xs:annotation><xs:documentation>Gives the player a ship at the port in scope. Attributes: hull (a ship hull id).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="leave_hideout"><xs:annotation><xs:documentation>At a hideout: leaves it to its bandits and fails any contract to clear it.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="dismiss_companion"><xs:annotation><xs:documentation>The scoped companion leaves the company. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="lose_gold_percent"><xs:annotation><xs:documentation>Takes that percentage of the player's gold. Attributes: value (1 to 100).</xs:documentation></xs:annotation></xs:enumeration>
@@ -409,6 +442,8 @@
     <xs:attribute name="sourceId" type="xs:string" />
     <xs:attribute name="id" type="xs:string" />
     <xs:attribute name="percent" type="xs:positiveInteger" />
+    <xs:attribute name="elope" type="xs:boolean" />
+    <xs:attribute name="hull" type="xs:string"><xs:annotation><xs:documentation>For give_ship: a ship hull id.</xs:documentation></xs:annotation></xs:attribute>
     <xs:attribute name="success" type="xs:string" />
     <xs:attribute name="failure" type="xs:string" />
     <xs:attribute name="band" type="xs:string">
@@ -427,6 +462,7 @@
     </xs:attribute>
     <xs:attribute name="fallbackSpawn" type="ContentId" />
     <xs:attribute name="tier" type="xs:positiveInteger" />
+    <xs:attribute name="gear" type="GearSlot" />
     <xs:attribute name="artifact" type="xs:string" />
     <xs:attribute name="equipped" type="xs:boolean" />
     <xs:attribute name="event" type="xs:string">

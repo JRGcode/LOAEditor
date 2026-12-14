@@ -572,6 +572,7 @@ export function storyBuilder(entry, ctx) {
       ['⭐ Prestige', 'add_prestige', { value: '10' }],
       ['🧠 Trait XP', 'add_trait_xp', { trait: 'honor', value: '50' }],
       ['🗡️ Artifact', 'give_artifact', { artifact: '' }],
+      ['🛡️ Gear', 'give_gear', { gear: 'any', tier: '3' }],
       ['🚩 Flag', 'set_flag', { flag: `${packId}:${local}_${st.getAttribute('id')}` }],
       ['🎬 Scene', 'start_event', { event: '', days: '1' }],
       ['🐺 Spawn party', 'spawn_party', { spawn: '' }],
