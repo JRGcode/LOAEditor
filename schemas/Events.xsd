@@ -15,6 +15,7 @@
       <xs:enumeration value="settlement_entered"><xs:annotation><xs:documentation>Rolled when the player enters a settlement. Its "town" settlement scope is that settlement.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="sea_travel" />
       <xs:enumeration value="town_night" />
+      <xs:enumeration value="hideout_approach"><xs:annotation><xs:documentation>Rolled when the player comes up to a bandit hideout. Its "town" settlement scope is the nearest town.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="road_night"><xs:annotation><xs:documentation>Rolled once a night while the party is on the road, not in a settlement, at sea or in an army.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="pet_daily" />
       <xs:enumeration value="town_wait"><xs:annotation><xs:documentation>Rolled on the daily tick while the player is actively waiting in a town. Its "town" settlement scope is that town.</xs:documentation></xs:annotation></xs:enumeration>
@@ -148,7 +149,7 @@
     </xs:attribute>
     <xs:attribute name="setting" type="xs:string" />
     <xs:attribute name="figures">
-      <xs:annotation><xs:documentation>Batch 6: when the 3D player and actor stand in front of the art. auto (default): only in front of the default art, or when the event has an actor. player: always, so the player's character shows; art for it should leave the left third clear. none: never.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>Changes nothing: the player always shows. Still accepted so older content loads.</xs:documentation></xs:annotation>
       <xs:simpleType>
         <xs:restriction base="xs:string">
           <xs:enumeration value="auto" />

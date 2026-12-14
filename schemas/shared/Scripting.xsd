@@ -79,6 +79,9 @@
       <xs:enumeration value="event_available" />
       <xs:enumeration value="can_recruit_wanderer" />
       <xs:enumeration value="can_recruit_picked_band"><xs:annotation><xs:documentation>The band a recruitable_band scope picked has room and can be paid for. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="can_buy_workshop"><xs:annotation><xs:documentation>The town in scope has a workshop the player may take on. Attributes: [percent] of its price the player must be able to pay.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="is_companion"><xs:annotation><xs:documentation>The scoped hero is one of the player's companions. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="can_summon_sibling"><xs:annotation><xs:documentation>In a town with a companion slot free, where a look-alike stranger can join.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="ambush_available"><xs:annotation><xs:documentation>In a town where the player can be set upon.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="duel_available"><xs:annotation><xs:documentation>In a town with an arena, and fit to fight.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="escape_available"><xs:annotation><xs:documentation>The stealth escape mission can run now.</xs:documentation></xs:annotation></xs:enumeration>
@@ -257,6 +260,13 @@
       <xs:enumeration value="shift_trait_level"><xs:annotation><xs:documentation>Moves a Bannerlord personality trait one level. Attributes: trait and value (-1 or 1).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="recruit_wanderer" />
       <xs:enumeration value="claim_location"><xs:annotation><xs:documentation>In a location's acknowledgement event: gives its trait XP and marks it seen for this hero.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="buy_workshop"><xs:annotation><xs:documentation>Makes the player owner of a workshop in the town in scope for a share of its price. Attributes: percent (1 to 100).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="add_town_crime"><xs:annotation><xs:documentation>Adds crime rating with the faction that governs the town in scope. Attributes: value (up to 100).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="leave_hideout"><xs:annotation><xs:documentation>At a hideout: leaves it to its bandits and fails any contract to clear it.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="dismiss_companion"><xs:annotation><xs:documentation>The scoped companion leaves the company. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="lose_gold_percent"><xs:annotation><xs:documentation>Takes that percentage of the player's gold. Attributes: value (1 to 100).</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="summon_sibling"><xs:annotation><xs:documentation>Creates a wanderer who looks like the player's kin, in the named scope. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
+      <xs:enumeration value="remove_stranger"><xs:annotation><xs:documentation>Takes the scoped hero out of the world if they belong to no company. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="recruit_picked_band"><xs:annotation><xs:documentation>Recruits the band a recruitable_band scope picked, at the camp price. Attributes: scope.</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="start_ambush"><xs:annotation><xs:documentation>Starts a street fight with bandits, settles the gold and queues a follow-up. Attributes: success, failure (event ids).</xs:documentation></xs:annotation></xs:enumeration>
       <xs:enumeration value="start_duel"><xs:annotation><xs:documentation>Starts an arena duel and queues a follow-up for how it ends. Attributes: success, failure (event ids).</xs:documentation></xs:annotation></xs:enumeration>
@@ -398,6 +408,7 @@
     <xs:attribute name="source" type="xs:string" />
     <xs:attribute name="sourceId" type="xs:string" />
     <xs:attribute name="id" type="xs:string" />
+    <xs:attribute name="percent" type="xs:positiveInteger" />
     <xs:attribute name="success" type="xs:string" />
     <xs:attribute name="failure" type="xs:string" />
     <xs:attribute name="band" type="xs:string">

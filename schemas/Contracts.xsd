@@ -61,6 +61,9 @@
       <xs:enumeration value="prison_break" />
       <xs:enumeration value="village_rescue" />
       <xs:enumeration value="pirate_bounty" />
+      <xs:enumeration value="win_tournament">
+        <xs:annotation><xs:documentation>Win the tournament running in the giver's town or one nearby; only posted while there is one. Fails if anyone else wins it. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="task">
         <xs:annotation><xs:documentation>A job settled by a dilemma. Defaults to town and can target a village or castle. Its OnAccept queues the dilemma with start_event (give the event waitForSettlement="target"), and end_contract resolves it. Takes no spawn, item, parties or amount.</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -239,6 +242,12 @@
             </xs:attribute>
             <xs:attribute name="givers" type="ContractGivers" />
             <xs:attribute name="target" type="ContractTarget" />
+            <xs:attribute name="cargo" type="xs:string">
+              <xs:annotation><xs:documentation>Transport only: game item ids ("item:wool item:linen"). One is put in the player's inventory on accepting and must be there on arrival, or the contract fails with crime.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="cargoAmount" type="xs:positiveInteger">
+              <xs:annotation><xs:documentation>Units of cargo for each tier level. 10 by default.</xs:documentation></xs:annotation>
+            </xs:attribute>
             <xs:attribute name="goal" type="WarGoal">
               <xs:annotation><xs:documentation>For war, and needed there: what counts as a deed.</xs:documentation></xs:annotation>
             </xs:attribute>
