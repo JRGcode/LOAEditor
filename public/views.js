@@ -74,6 +74,7 @@ const idList = (v) => (v || '').split(/\s+/).filter(Boolean).map((id) => idLink(
 const COND = {
   gold_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> gold`,
   men_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> healthy men`,
+  men_at_most: (e) => `Has at most <b>${esc(e.getAttribute('value'))}</b> healthy men`,
   prestige_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> Prestige`,
   provisions_at_least: (e) => `Has at least <b>${esc(e.getAttribute('value'))}</b> provisions`,
   in_settlement: (e) => `Is inside a settlement${e.getAttribute('kind') ? ` (${esc(e.getAttribute('kind'))})` : ''}`,
@@ -645,6 +646,10 @@ function contractHow(el) {
   const type = el.getAttribute('type') || 'beat_parties';
   const need = (a, what) => (el.getAttribute(a) ? (S.byId.has(el.getAttribute(a)) ? idLink(el.getAttribute(a)) : `<code>${esc(el.getAttribute(a))}</code>`) : `<span class="neg">(no ${what} set)</span>`);
   const where = el.getAttribute('target') === 'town' ? 'the town' : 'one of its villages';
+  const tiers = [...el.querySelectorAll(':scope > Tier')];
+  const amounts = (unit) => (tiers.some((t) => t.getAttribute('amount')) ? tiers.map((t) => `<b>${esc(t.getAttribute('amount') || '?')}</b>`).join(' / ') + ` ${unit} by tier` : `<span class="neg">(no amount set on its tiers)</span>`);
+  const scene = (tag) => el.querySelector(`:scope > ${tag}`)?.getAttribute('event');
+  const sceneLink = (tag, what) => (scene(tag) ? idLink(scene(tag)) : `<span class="neg">(no &lt;${tag}&gt; ${what} set)</span>`);
   if (type === 'task') {
     const ids = [...el.querySelectorAll(':scope > OnAccept Effect[type="start_event"]')].map((x) => x.getAttribute('event') || '').join(' ');
     const n = ids.split(/\s+/).filter(Boolean).length;
@@ -653,13 +658,27 @@ function contractHow(el) {
   return {
     beat_parties: () => `Beat every party it spawns (${need('spawn', 'party')}) near ${where}.`,
     clear_the_road: () => `Beat every party it spawns (${need('spawn', 'party')}) near ${where}.`,
-    deliver: () => `Bring ${need('item', 'item')} to the town and hand it over.`,
+    deliver: () => `Bring ${need('item', 'item')} to ${el.getAttribute('target') === 'castle' ? 'a castle near the town' : 'the town'} and hand it over.`,
     escort: () => `See the caravan ${need('spawn', 'caravan')} safely to a nearby town.`,
     missive: () => 'Carry a letter to a lord near the town.',
-    clear_hideout: () => 'Clear the nearest bandit hideout.',
+    clear_hideout: () => (el.getAttribute('quiet') === 'true' ? 'Clear the nearest bandit hideout. Pays the exceptional reward only for the night approach, not a direct assault.' : 'Clear the nearest bandit hideout.'),
     war: () => `Mercenary work against a kingdom at war with the town: ${el.getAttribute('goal') ? `<b>${esc(humanise(el.getAttribute('goal')))}</b>` : '<span class="neg">(no goal set)</span>'}.`,
     transport: () => "Carry the giver's goods to another town of the faction.",
     escort_person: () => 'Bring a townsperson to another town of the faction.',
+    defend_raid: () => `Beat the raiders (${need('spawn', 'party')}) before they loot one of the town's villages.`,
+    scholar_tour: () => `Visit three towns of different cultures, settled at each by ${sceneLink('Tour', 'stop event')}, then return.`,
+    prison_break: () => 'Free a prisoner held in a dungeon.',
+    village_rescue: () => `Find the way into the villa through ${sceneLink('Scene', 'clue event')}, then free the captive inside.`,
+    pirate_bounty: () => 'Hunt down a pirate crew at sea. Needs War Sails and a ship.',
+    party_bounty: () => 'Beat a named bandit or deserter party already on the map near the town.',
+    win_board_game: () => 'Win a board game against the giver.',
+    take_alley: () => "Take an alley from the town's gang.",
+    smith_weapon: () => 'Forge a weapon for the giver.',
+    win_tournament: () => 'Win a tournament.',
+    trade_profit: () => `Make a trading profit of ${amounts('denars')}: goods bought cheap and sold dear.`,
+    scout_army: () => `Keep an enemy army near the town in sight on the map for ${amounts('hours')}. Fighting any of its lords fails it.`,
+    disguise_contact: () => 'Go into a nearby town in disguise and set up a contact there. Needs the game\'s disguise mission.',
+    house_job: () => `Go into the house LOA opens in the town, where ${sceneLink('Scene', 'scene event')} settles the job.`,
   }[type]?.() || '';
 }
 

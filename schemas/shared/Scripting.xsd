@@ -152,6 +152,9 @@
       <xs:enumeration value="men_at_least">
         <xs:annotation><xs:documentation>The player's party has at least this many healthy men (C15). Attributes: value.</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="men_at_most">
+        <xs:annotation><xs:documentation>The player's company has at most value healthy men. For discreet work a big company cannot do.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="chain_active">
         <xs:annotation><xs:documentation>The chain is running now (C17). Attributes: chain.</xs:documentation></xs:annotation>
       </xs:enumeration>

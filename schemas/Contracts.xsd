@@ -74,6 +74,18 @@
       <xs:enumeration value="win_tournament">
         <xs:annotation><xs:documentation>Win the tournament running in the giver's town or one nearby; only posted while there is one. Fails if anyone else wins it. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="trade_profit">
+        <xs:annotation><xs:documentation>A backer stakes the player: make the tier's amount in trading profit, counted from the game's trade profit (buying low and selling high), before the time runs out. Targets the giver's town. Takes no spawn, item, target or parties.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="scout_army">
+        <xs:annotation><xs:documentation>Find an enemy lord leading an army near the giver's town and stay within sight of it, outside any settlement, for the tier's amount of hours. Fighting any of that army's lords fails it; the army breaking up or its leader dying cancels it. Only posted while such an army is in the field. Takes no spawn, item or parties.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="disguise_contact">
+        <xs:annotation><xs:documentation>Set up a contact in another town with the game's disguise mission. The town's menu gets "Go about the town in disguise" by day; a town the player can't enter uses the game's own "Disguise yourself" option. Succeeds once the town has the player's contact. Not posted for towns that already have one. Takes no spawn, item or parties.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="house_job">
+        <xs:annotation><xs:documentation>One of the giver's town's houses is opened for the job, with a townsperson inside. Going into it queues the Scene event (with giver, town and target scopes), which must settle the contract with end_contract. Needs a Scene element and task events switched on; not posted when every house is taken. Takes no spawn, item or parties.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="task">
         <xs:annotation><xs:documentation>A job settled by a dilemma. Defaults to town and can target a village or castle. Its OnAccept queues the dilemma with start_event (give the event waitForSettlement="target"), and end_contract resolves it. Takes no spawn, item, parties or amount.</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -106,7 +118,7 @@
         <xs:annotation><xs:documentation>The town itself.</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="castle">
-        <xs:annotation><xs:documentation>A friendly castle, for task contracts.</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>A friendly castle, for task and deliver contracts. A delivery to a castle is handed over from the castle menu.</xs:documentation></xs:annotation>
       </xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
@@ -190,9 +202,16 @@
               <xs:element name="Tour" minOccurs="0">
                 <xs:complexType>
                   <xs:attribute name="event" type="ContentId" use="required" />
+                  <xs:attribute name="task" type="xs:string">
+                    <xs:annotation><xs:documentation>The journal task, with {FIRST}, {SECOND}, {THIRD}, {TOWN} and {GIVER}. Left out: the scholar's keepsake wording.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="progress" type="xs:string">
+                    <xs:annotation><xs:documentation>The journal progress name. Left out: "Keepsakes collected".</xs:documentation></xs:annotation>
+                  </xs:attribute>
                 </xs:complexType>
               </xs:element>
               <xs:element name="Scene" minOccurs="0">
+                <xs:annotation><xs:documentation>For village_rescue: the event the villagers start. For house_job (required): the event queued when the player goes into the house; it settles the contract with end_contract.</xs:documentation></xs:annotation>
                 <xs:complexType>
                   <xs:attribute name="event" type="ContentId" use="required" />
                 </xs:complexType>
@@ -229,7 +248,7 @@
                     <xs:annotation><xs:documentation>For beat_parties: how many parties spawn, "2", or a range "2-3". For war: how many deeds it needs. At most 6, except a score contract, where it is the war score needed, up to 40.</xs:documentation></xs:annotation>
                   </xs:attribute>
                   <xs:attribute name="amount" type="xs:positiveInteger">
-                    <xs:annotation><xs:documentation>For deliver: how many of the item to bring, 1 to 10000.</xs:documentation></xs:annotation>
+                    <xs:annotation><xs:documentation>For deliver: how many of the item to bring, 1 to 10000. For trade_profit: the denars of trading profit to make, 1 to 1000000. For scout_army: the hours to keep the army in sight, 1 to 10000.</xs:documentation></xs:annotation>
                   </xs:attribute>
                   <xs:attribute name="rewards" type="ContentId">
                     <xs:annotation><xs:documentation>C11: the reward table (Rewards.xsd) the player picks one of three rewards from on success, on top of the gold and Prestige. Leave it out for no pick.</xs:documentation></xs:annotation>
@@ -301,6 +320,9 @@
             </xs:attribute>
             <xs:attribute name="longRoutes" type="xs:boolean">
               <xs:annotation><xs:documentation>Allow longer land routes to towns across peaceful borders, for escort, transport and escort_person.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="quiet" type="xs:boolean">
+              <xs:annotation><xs:documentation>For clear_hideout: pays the exceptional reward only when the hideout is taken by the night approach rather than a direct assault, however fast.</xs:documentation></xs:annotation>
             </xs:attribute>
             <xs:attribute name="reportDays">
               <xs:annotation><xs:documentation>Scouts report in the quest log where the first party (or a missive's lord) was last seen: at the start and every this many days, 1 to 30. Default 0, no reports.</xs:documentation></xs:annotation>

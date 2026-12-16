@@ -79,7 +79,7 @@ export function chainProblems(chain) {
       const placeScope = obj.getAttribute('settlement') && chain.querySelector(`:scope > SaveScope[name="${obj.getAttribute('settlement')}"][settlement]`);
       if (placeScope) push('error', `Stage ${id}: settlement="${obj.getAttribute('settlement')}" is the name of a place the story keeps; use scope="${obj.getAttribute('settlement')}" instead.`, id);
       if (!plain(obj.getAttribute('text'))) push('info', `Stage ${id}: the objective has no line for the Stories tab.`, id);
-      const ev = obj.getAttribute('event') && lookup(obj.getAttribute('event'));
+      const ev = obj.getAttribute('event') && lookup(obj.getAttribute('event'), 'Events/Event');
       if (obj.getAttribute('event') && !ev) push('error', `Stage ${id}: no scene called ${obj.getAttribute('event')}.`, id);
       if (ev) {
         if (ev.el.getAttribute('trigger') !== 'followup') push('warn', `Stage ${id}: the scene ${ev.id} is a random event; story scenes use trigger="followup".`, id);
@@ -148,7 +148,9 @@ export function eventProblems(el) {
 
 /** What each contract type needs, from the schema: a task needs its dilemma instead. */
 const CONTRACT_NEEDS = { beat_parties: ['spawn'], clear_the_road: ['spawn'], escort: ['spawn'], deliver: ['item'], war: ['goal'] };
-const TASK_TAKES_NO = ['spawn', 'item', 'target'];
+const TASK_TAKES_NO = ['spawn', 'item'];
+const AMOUNT_TYPES = ['deliver', 'trade_profit', 'scout_army'];
+const AMOUNT_WHAT = { deliver: 'how many of the item to bring', trade_profit: 'the denars of trading profit to make', scout_army: 'the hours to keep the army in sight' };
 
 /** Rules for contracts: what each type needs, and a task contract's dilemma. */
 export function contractProblems(el) {
@@ -156,6 +158,21 @@ export function contractProblems(el) {
   const type = el.getAttribute('type') || 'beat_parties';
   if (el.getAttribute('mode') === 'remove') return out;
   for (const a of CONTRACT_NEEDS[type] || []) if (!el.getAttribute(a)) out.push({ level: 'error', msg: `A ${type} contract needs ${a}.` });
+  for (const [tag, ty] of [['Tour', 'scholar_tour'], ['Scene', 'village_rescue house_job']]) {
+    const has = !!el.querySelector(`:scope > ${tag}`);
+    if (!has && ty.split(' ').includes(type)) out.push({ level: 'error', msg: `A ${type} contract needs <${tag} event="..." />, the event it runs.` });
+    if (has && !ty.split(' ').includes(type)) out.push({ level: 'error', msg: `Only a ${ty.replace(' ', ' or ')} contract takes <${tag}>.` });
+  }
+  const tiers = [...el.querySelectorAll(':scope > Tier')];
+  if (AMOUNT_TYPES.includes(type) && tiers.some((t) => !t.getAttribute('amount'))) out.push({ level: 'error', msg: `Every tier of a ${type} contract needs amount: ${AMOUNT_WHAT[type]}.` });
+  if (!AMOUNT_TYPES.includes(type) && type !== 'task' && tiers.some((t) => t.getAttribute('amount'))) out.push({ level: 'error', msg: 'Only deliver, trade_profit and scout_army contracts take an amount.' });
+  if (el.getAttribute('quiet') && type !== 'clear_hideout') out.push({ level: 'error', msg: 'Only a clear_hideout contract takes quiet.' });
+  if (el.getAttribute('target') === 'castle' && type !== 'deliver' && type !== 'task') out.push({ level: 'error', msg: 'Only deliveries and tasks can target a castle.' });
+  if (type === 'house_job') {
+    const ev = lookup(el.querySelector(':scope > Scene')?.getAttribute('event') || '', 'Events/Event');
+    if (ev && ev.el.getAttribute('trigger') !== 'followup') out.push({ level: 'warn', msg: 'The house scene is a random event; it should use trigger="followup" and waitForSettlement="town".' });
+    if (ev && !ev.el.querySelector('Effect[type="end_contract"]')) out.push({ level: 'warn', msg: 'The house scene never uses end_contract, so the job can only end by running out of time.' });
+  }
   if (type !== 'task') return out;
   for (const a of TASK_TAKES_NO) if (el.getAttribute(a)) out.push({ level: 'warn', msg: `A task contract takes no ${a}: LOA ignores it.` });
   if ([...el.querySelectorAll(':scope > Tier')].some((t) => t.getAttribute('parties') || t.getAttribute('amount'))) out.push({ level: 'warn', msg: 'A task contract takes no parties or amount in its tiers: LOA ignores them.' });
@@ -165,11 +182,11 @@ export function contractProblems(el) {
     return out;
   }
   for (const id of starts.flatMap((s) => (s.getAttribute('event') || '').split(/\s+/).filter(Boolean))) {
-    const ev = lookup(id);
+    const ev = lookup(id, 'Events/Event');
     if (!ev) continue; // the reference check reports a missing id
     if (ev.el.getAttribute('trigger') !== 'followup') out.push({ level: 'warn', msg: `The dilemma ${id} is a random event; a task's dilemma uses trigger="followup".` });
     if (!ev.el.querySelector('Effect[type="end_contract"]')) out.push({ level: 'warn', msg: `The dilemma ${id} has no end_contract, so the contract can only end by running out of time.` });
-    if (ev.el.getAttribute('waitForSettlement') !== 'town') out.push({ level: 'info', msg: `The dilemma ${id} has no waitForSettlement="town", so it can open before the player reaches the giver's town.` });
+    if (!['town', 'target'].includes(ev.el.getAttribute('waitForSettlement'))) out.push({ level: 'info', msg: `The dilemma ${id} has no waitForSettlement="town" (or "target" for a job at a castle or village), so it can open before the player gets there.` });
   }
   return out;
 }

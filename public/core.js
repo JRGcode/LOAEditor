@@ -219,9 +219,11 @@ export function usesOf(entry) {
 }
 
 /** The entry an id names, preferring the active pack (it overrides LOA). */
-export function lookup(id) {
-  const list = S.byId.get(id);
-  if (!list) return null;
+/** The entry an id names. kind (an entry list key) picks among entries of different kinds that share the id, such as a task contract and its dilemma. */
+export function lookup(id, kind) {
+  const all = S.byId.get(id);
+  const list = kind && all ? all.filter((e) => e.list === kind) : all;
+  if (!list || !list.length) return null;
   return list.find((e) => e.source.folder === S.activePack) || list.find((e) => !e.source.isLoa) || list[0];
 }
 
