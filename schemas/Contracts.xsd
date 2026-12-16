@@ -61,6 +61,7 @@
       <xs:enumeration value="prison_break" />
       <xs:enumeration value="village_rescue" />
       <xs:enumeration value="pirate_bounty" />
+      <xs:enumeration value="party_bounty" />
       <xs:enumeration value="win_board_game">
         <xs:annotation><xs:documentation>Win a board game in the giver's town tavern or keep; a loss fails it. Takes no spawn, item, target, parties or amount.</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -208,6 +209,9 @@
                   <xs:attribute name="masterworkChance" type="xs:decimal" />
                   <xs:attribute name="renown" type="xs:nonNegativeInteger">
                     <xs:annotation><xs:documentation>The clan renown that opens this tier on the board. Default 0.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="renownGain" type="xs:nonNegativeInteger">
+                    <xs:annotation><xs:documentation>Clan renown on success. Left out: nothing below level 3, then 5, 10 and 15 for levels 3, 4 and 5.</xs:documentation></xs:annotation>
                   </xs:attribute>
                   <xs:attribute name="gold" type="xs:nonNegativeInteger" use="required">
                     <xs:annotation><xs:documentation>Gold on success, before contract_gold bonuses.</xs:documentation></xs:annotation>

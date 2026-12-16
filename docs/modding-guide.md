@@ -79,15 +79,18 @@ Folders and file names inside `ModuleData/LOA` are up to you. LOA reads every `.
 
 ## 3. Artifacts
 
-Artifacts are items the adventurer or the camp equips for bonuses. There are nine slots:
+Artifacts are items the adventurer or the camp equips for bonuses. The table shows each equip slot and its default artifact type.
 
 | Slot | Kept by | LOA's type for it |
 | --- | --- | --- |
-| `helmet` | the adventurer | `loa:helm` |
-| `armour` | the adventurer | `loa:armour` |
-| `weapon` | the adventurer | `loa:blade` |
+| `helmet` (Head) | the adventurer | `loa:helm` |
+| `shoulders` | the adventurer | `loa:shoulder_mantle` |
+| `armour` (Torso) | the adventurer | `loa:armour` |
+| `arms` | the adventurer | `loa:arm_guards` |
+| `legs` | the adventurer | `loa:leg_guards` |
+| `weapon` | the adventurer | `loa:blade` (sword) |
 | `regalia` | the adventurer | `loa:circlet` |
-| `trinket` | the adventurer | `loa:charm` |
+| `trinket` (four equip positions) | the adventurer | `loa:charm` |
 | `banner` | the camp | `loa:standard` |
 | `war_table` | the camp | `loa:war_table` |
 | `reliquary` | the camp | `loa:reliquary` |
@@ -117,8 +120,8 @@ One element per artifact. You write a name, a slot and the bonuses. LOA makes th
 | Attribute | Needed | What it does |
 | --- | --- | --- |
 | `name` | yes | Its name. |
-| `slot` | yes, unless `type` is given | One of the nine slots above. `helm` and `armor` work too. |
-| `type` | no | An artifact type's id, in place of `slot`, for a type your pack defines in the full format. |
+| `slot` | yes, unless `type` is given | A carried slot (`head`, `shoulders`, `torso`, `arms`, `legs`, `weapon`, `regalia`, `trinket`) or camp slot (`banner`, `war_table`, `reliquary`, `trophy_rack`). `helmet` and `helm` also mean head. `armour` and `armor` also mean torso. |
+| `type` | no | An artifact type's id, in place of `slot`, for a shipped type or a type your pack defines in the full format. Use a specific type such as `loa:bow` for a named weapon. The plain `weapon` slot defaults to `loa:blade`, the sword type. |
 | `id` | no | Its id. Left out, it is your pack id and the name, lower case, without a leading "The": `mypack:silver_horn`. Set it yourself if you think you may reword the name after release, because the id must never change. |
 | `rarity` | no | `common`, `masterwork`, `famed` (the default) or `illustrious`. |
 | `culture` | no | The game's culture id (`vlandia`). Used for flavour and by content that asks for a culture. |
@@ -136,7 +139,7 @@ One element per artifact. You write a name, a slot and the bonuses. LOA makes th
 
 ### 3.2 The full format
 
-The full `<Artifacts>` format has three elements.
+The full `<Artifacts>` format supports types, artifacts, name lists, commission profiles and equipment appearance.
 
 **An artifact type** gives a slot its name and the bonuses a generated artifact can roll. A common artifact rolls one bonus, masterwork two, famed three and illustrious four, each bigger than the last.
 
@@ -151,7 +154,15 @@ The full `<Artifacts>` format has three elements.
 
 In the full format, values are fractions (`0.04` is 4%) unless `kind="flat"`.
 
-**An artifact** is a type and a rarity. Without a name, each one given out is new, with a generated name ("The Vlandian Stag-Horn") and rolled bonuses. With a name, it is unique: only one can exist, and it keeps the bonuses you list.
+For a weapon type, set `slot="weapon"` and `weapon="bow"` (or another family). All families use the same equip slot. The families are `sword`, `dagger`, `axe`, `mace`, `polearm`, `bow`, `crossbow`, `sling`, `javelin`, `throwing_axe`, and `throwing_knife`. Use `artifact_<family>_damage`, `artifact_<family>_speed`, `artifact_<family>_skill`, and, for ranged weapons, `artifact_<family>_accuracy`. Set skill bonuses to `kind="flat"` for effective skill points while wielding that weapon in battle. Bannerlord uses Throwing as the underlying skill for javelins, thrown axes, throwing knives, and slings. A typed weapon's first bonus is drawn from its family's rolls when it has them.
+
+Armour types use `helmet`, `shoulders`, `armour`, `arms`, or `legs` in the full format. They can provide weapon bonuses and flat `artifact_head_armour`, `artifact_body_armour`, `artifact_arm_armour`, and `artifact_leg_armour`. A shoulder piece can add body armour because Bannerlord uses that armour value for shoulder hits.
+
+Company bonuses use `troop_<group>_<family>_damage` as a percentage and `troop_<group>_ammunition` as a flat number. Groups are `infantry`, `archers`, `cavalry`, `horse_archers` and `veterans`. A tier 4 or higher troop can receive its own group's bonus and the veterans bonus. Weapon damage applies when the troop attacks with that weapon family in a played battle. Extra ammunition goes into the first eligible carried ammunition stack when the troop spawns. For example, `troop_archers_bow_damage` buffs archers using bows and `troop_cavalry_polearm_damage` buffs cavalry using spears or lances.
+
+To replace the silhouette in LOA Editor, open **Artifacts → Equipment silhouettes**, edit the entry, and choose a PNG. For a content pack, copy the entry into your pack and choose the replacement there. In XML, write `<ArtifactEquipment id="mypack:equipment_silhouette" art="MyPack/GUI/Art/artifact/equipment_silhouette" />` under `<Artifacts>`. Use a transparent PNG close to a 3:4 aspect ratio. A new art path can be picked up with `loa.reload`. If you overwrite a PNG at its existing path, restart the game to clear the texture cache.
+
+**An artifact** is a type and a rarity. Without a name, each one given out is new, with a generated name ("Storied Vlandian Horn of the Stag") and rolled bonuses. With a name, it is unique: only one can exist, and it keeps the bonuses you list.
 
 **One artifact per rarity comes free with each type.** Every type with at least one `<Roll>` gets an artifact of each rarity, named `<type id>_<rarity>`, so the war horn above gives `mypack:war_horn_common`, `mypack:war_horn_masterwork`, `mypack:war_horn_famed` and `mypack:war_horn_illustrious` without another line. Use those ids anywhere an artifact goes: `give_artifact`, reward tables, a spawn's loot. Write an `<Artifact>` only for a unique, named one, or to change a generated one (an `<Artifact>` with the same id wins).
 
@@ -165,11 +176,12 @@ In the full format, values are fractions (`0.04` is 4%) unless `kind="flat"`.
   </Artifact>
 ```
 
-**A name list** adds words to generated names for a culture, or for any culture with `culture="any"`. `mode="merge"` adds words to an existing list.
+**A name list** supplies a culture adjective, dedication words, and optional quality prefixes by rarity. Lists with `culture="any"` contribute words and prefixes to every culture. `mode="merge"` adds to an existing list. The generated order is quality, culture adjective, item type, then dedication.
 
 ```xml
   <ArtifactNames id="loa:names_vlandia" mode="merge" culture="vlandia">
     <Word text="{=mypack_word_stag}Stag" />
+    <Quality rarity="famed" text="{=mypack_quality_storied}Storied" />
   </ArtifactNames>
 </Artifacts>
 ```
@@ -254,7 +266,7 @@ A dilemma is an event: a pop-up with art, a title, some text and options to choo
 | `category` | Events in a category share its cooldown, so the player doesn't get three roadside events in a row. |
 | `title`, `text`, `art` | What the window shows. `art` is a path without `.png`. |
 | `actor` | A scope (see below) whose character stands in the picture beside the player. |
-| `figures` | `auto` (the default), `player` or `none`. With `auto`, the player and actor stand in front of the picture only when it is the default art or the event has an actor. `player` always shows the player's character, and the actor beside them if there is one; draw the art with the left third quiet for them. `none` shows no one. |
+| `figures` | No longer changes anything: the player's character always stands in front of the picture, with the actor beside them if there is one. Draw art with the left third quiet. `auto`, `player` and `none` still load. A lineup of heroes replaces the figures. |
 
 LOA never fires an event during a battle, a siege or while the player is a prisoner. `<ShowIf>` adds your own conditions: all of them must pass.
 
@@ -350,6 +362,10 @@ Put a `spawn_party` effect in an option's `<OnFailure>` and set `matchPlayer="tr
 
 Add `attack="true"` to make the spawned party start the battle at once, so the player can't dodge it on the map. If the player can't be attacked right then (in a settlement or already in an encounter), the attack waits up to two days for open ground. After that the party just hunts the player.
 
+Reward tables can hand out equipment: `<Reward kind="gear" gear="helm" min="3" />` draws a random tier 3 helmet, and `<Reward kind="item" item="item:grain" min="5" max="10" />` gives a named item. In events, `<Effect type="give_gear" gear="weapon" tier="3" />` does the same for a single piece. On a contract, `gearTier="3"` on a `<Tier>` gives one random tier 3 piece on success, with no pick.
+
+Set `ownKills="true"` on a `beat_parties` contract to count only the bands the player beats, alone or beside allies. If anyone else beats one, the contract is cancelled with no reward or penalty.
+
 Set `longRoutes="true"` on an `escort`, `transport` or `escort_person` contract to allow farther towns over safe land routes, including across peaceful borders. Higher tiers draw from farther destinations and roll for ambushes more frequently. The deadline also scales with the route and tier.
 
 An `escort` with a faction spawn and no explicit troop pool uses its origin town's land caravan troops. Its `<Ambush>` spawns near that caravan and pursues it. Other contract types keep their ambush behaviour.
@@ -376,7 +392,7 @@ The shipped IDs are `loa:arms_veteran`, `loa:roadwise` and `loa:silver_tongue`. 
 
 To add a track, use `<LeveledTrait>` inside `<Traits>`, as in [leveled_traits.xml](../src/LOA.Content/ModuleData/LOA/traits/leveled_traits.xml). Each `<Level xp="...">` sets an increasing total XP threshold and lists that rank's entire bonus. Optional `contractTypes` names a space-separated list of `BeatParties Deliver Escort Missive Hideout War Transport Vip`. `contractsPerAward` and `contractXp` default to four successes and 30 XP. Omit contract types for a track that advances exclusively through dilemmas or other authored effects. Progress belongs to the current captain and persists across saves.
 
-Use `mystery="true"` to hide the track until Rank 1. `criminalContracts="true"` lets only successful criminal work advance the track, including its discovery. A mixed-giver offer uses the same criminal classification as the red board label. Use `proofs="deed_name:count other_deed:count"` for milestones. A count of zero accepts that deed for XP after discovery. `record_trait_deed` takes the deed name in `value`, and can use `distinctFrom` to exclude towns already recorded for another deed. `masteryDeed` and `masteryCount` gate the final rank. `commander="true"` marks a commander trait: its bonuses apply alongside every other trait the hero has, and one battle can advance each commander trait it proves (but only one ordinary trait). `blockedBy` takes another trait ID whose first rank suspends those bonuses. See [the shipped discoveries and model hooks](tasks/campaign-traits-and-morale.md).
+Use `mystery="true"` to hide the track until Rank 1. `criminalContracts="true"` lets only successful criminal work advance the track, including its discovery. A mixed-giver offer uses the same criminal classification as the red board label. Use `proofs="deed_name:count other_deed:count"` for milestones. A count of zero accepts that deed for XP after discovery. `record_trait_deed` takes the deed name in `value`, and can use `distinctFrom` to exclude towns already recorded for another deed. `masteryDeed` and `masteryCount` gate the final rank. `commander="true"` marks a commander trait: its bonuses apply alongside every other trait the hero has, and one battle can advance each commander trait it proves (but only one ordinary trait). `blockedBy` takes another trait ID whose first rank suspends those bonuses.
 
 ### 4.4 Contests, companions, and multi-step craft rewards
 
@@ -392,20 +408,21 @@ For a reward that depends on choices across a chain, set distinct flags on the q
 
 The Invite Companions decision draws from `<CompanionArchetypes>`. Author two or more distinct `<Skill id="Medicine" min="90" max="140" />` ranges and a localized name. The selector draws three different archetypes and templates with LOA's seeded random service. All candidates become native wanderers. [Shipped companion profiles](../src/LOA.Content/ModuleData/LOA/companions/archetypes.xml)
 
-Artifact forging reads optional `forgeItems` from an `<ArtifactType>` or a template-specific `<Artifact>`. Supply four space-separated native item IDs ordered from Common to Illustrious. A template's list overrides its type, so a named bow or axe can share the Blade artifact slot while forging the correct weapon class. A type and template without a recipe do not appear in the smith's picker.
+Artifact forging reads optional `forgeItems` from an `<ArtifactType>` or a template-specific `<Artifact>`. Supply four space-separated native item IDs ordered from Common to Illustrious. A template's list overrides its type, so a named bow or axe can forge a specific native item of its own weapon family. A type and template without a recipe do not appear in the smith's picker.
 
 ### 4.5 Activities: the hunt, and your own
 
-An activity is an outing the player plans from the camp, rides to, and plays through as a run of dilemmas, ending in a dice roll or on a meter. LOA ships one, the hunt (`activities/hunt.xml`, `events/hunt.xml`, `artifacts/trophies.xml`, `decisions/activities.xml`). An `<Activities>` file holds `<Activity>` elements and the `<Pursuit>`s each offers: what the run goes after, such as the hunt's quarry or a course of study. `schemas/Activities.xsd` documents every attribute.
+An activity is an outing the player plans from the camp, rides to, and plays through as a run of dilemmas, ending in a dice roll or on a meter. LOA ships two: the hunt (`activities/hunt.xml`, `events/hunt.xml`, `artifacts/trophies.xml`, `decisions/activities.xml`) and the university (`activities/university.xml`, `events/university.xml`, `artifacts/books.xml`). An `<Activities>` file holds `<Activity>` elements and the `<Pursuit>`s each offers: what the run goes after, such as the hunt's quarry or a course of study. `schemas/Activities.xsd` documents every attribute.
 
 **How a run goes.**
 
 1. A camp decision with `<Effect type="start_activity" value="mypack:hunt"/>` opens the planning map. Give it `<ShowIf><Condition type="activity_enabled" value="..."/></ShowIf>` and `<ValidIf><Condition type="activity_available" value="..."/></ValidIf>`, so it hides when the activity is off and shows the reason (cooldown, gold, busy) when it can't be planned.
-2. The player picks grounds within `travelDays` near a settlement of the activity's `venue` (`village`, the default, `town`, `castle`, or several such as `venue="town castle"`), pays `cost`, and rides there. `settlements="town:town_S5 castle:castle_A1"` limits it to those places. A raided village, or a town or castle under siege, can't host one. `cooldownDays` starts now. The site, a tent on the map like a battle site, waits `siteDays`.
+2. The player picks grounds within `travelDays` near a settlement of the activity's `venue` (`village`, the default, `town`, `castle`, `capital`, or several such as `venue="town castle"`). `capital` is each kingdom's home town, or where that is a castle, the nearest town of its culture, found from the map so overhauls with their own kingdoms get theirs, pays `cost`, and rides there. `settlements="town:town_S5 castle:castle_A1"` limits it to those places. A raided village, or a town or castle under siege, can't host one. `cooldownDays` starts now. The site, a tent on the map like a battle site, waits `siteDays`.
+With `arrive="settlement"` (towns and castles only) there is no tent: the party rides into the town, and its menu's first option, "Go to" the activity's title, leaves by the gate and opens the window.
 3. Riding into the site opens the activity window, and the `startEvent` puts up one `<Pursuit>` of each `<Risk>`, chosen by the settlement's culture and the site's terrain. Its options use `choose_activity_pursuit` with the risk. Text can show `{PURSUIT_LOW}` and `{CHANCE_LOW}` (and the same for each risk id in upper case). Later events show `{PURSUIT}`, the pursuit taken; the hunt's names are lower case ("a red deer stag"), so write `{.^}{PURSUIT}` where one starts a sentence, and the game capitalizes it. An option with `end_activity` lets the player turn back.
 4. Each `<Phase>` puts up `dilemmas` events, a few hours apart, while the window holds the party at the site and time runs. A dilemma is an event with `trigger="activity"`, the activity's `category`, and `<ShowIf><Condition type="activity_phase_is" value="tracking"/></ShowIf>`. Its options move the chance with `add_activity_progress`. A phase marked `stretch="true"` takes the extra dilemmas when the player raises "Activity dilemmas" in Mod Options. The village is the settlement in play, so scopes such as `lord_here` and `notable_here` find its lord and headmen.
 5. The end takes the first `<Outcome>`, in file order, whose `margin` was reached, and puts up its event. With `result="roll"` (the default) the margin is the chance less a roll of 1 to 100. With `result="meter"` there is no roll: the chance is a meter from 0 to 100 that the dilemmas fill, and the margin is the least value it must end at. Each risk needs an outcome with no margin that it can reach. Outcome events give the rewards with `give_activity_trophy` and `add_activity_rewards`, and can show `{LEVEL}`, the outcome's `name`.
-6. The window then shows the conclusion: Success when the outcome reached has a margin above 0, the outcome event's title as the headline (on a meter, with the outcome's `name`, such as "Distinction"), and every result the outcome and the dilemmas gave, until the player presses Return.
+6. The window then shows the conclusion: Success when the outcome reached has a margin above 0, the outcome event's title as the headline (on a meter, with the outcome's `name`, such as "Distinction"), and every result the outcome event gave (not what each dilemma gave and took along the way), one line per reward, until the player presses Return. The headline is left out when it would repeat the verdict. On a meter, numbered marks under the bar show each outcome's margin, and the waiting page between dilemmas shows the time left with Pause, Play and Fast forward buttons.
 
 **The activity window.** Every event of the run shows inside it, above its foot: the phase's `name` with its number ("Tracking (2 of 5)") and the chance. Give each `<Phase>` a `name` with a `{=...}` id. The window uses the activity's `art`, or the shared default. A battle, a conversation or a settlement closes it; the run waits until the player rides back in.
 
@@ -453,6 +470,8 @@ An activity is an outing the player plans from the camp, rides to, and plays thr
 ```
 
 **Chance lines.** The chance starts at the risk's `chance`, and each `<Chance>` adds a line the player sees in the breakdown: `skill` (the player's best of `skills`, a point per `per`, capped at `max`), `trait` (level times `value`), `stat` (each bonus on that stat under its own source name, so it needs no label), `attachment` (`value` while the camp has it), `officer` (the camp officer's skill, like `skill`) and `wounded` (`value` while the player is wounded). `risks` and `terrain` limit a line to some pursuits or ground. The total stays between `minChance` and `maxChance`.
+
+**Pursuits that teach.** Give a `<Pursuit>` `skills="Steward Trade"` and an outcome event's `<Effect type="add_activity_skill_xp" value="800"/>` gives the player that much XP in each. `<Effect type="add_focus_points" value="1" [scope=".."]/>` gives unspent focus points (1 to 5). On a meter, the window marks each outcome's margin on the bar, so the player sees the tiers. The `noble_here` scope picks a lord or lady of another clan who is in the settlement in play, or whose clan holds it or is seated there.
 
 **Pursuits.** At the start event the run offers one pursuit of each risk, by `weight`. It prefers one that fits both the settlement's culture and the site's terrain, then culture alone, then terrain alone, then any. Leave `cultures` out for one found anywhere. Its `trophy` is optional and names an artifact type with at least one `<Roll>`: `give_activity_trophy value="famed"` gives the type's generated `<trophy>_famed` (see 3.2), so you write no `<Artifact>` for it. Put `randomFinds="false"` on the type to keep it to the activity. With no trophy, `give_activity_trophy` gives nothing, and the outcome events give their own rewards.
 
@@ -865,7 +884,8 @@ Bonuses in artifacts, buildings, attachments and `add_modifier` effects use thes
 
 | Area | Stats |
 | --- | --- |
-| Travel | `party_speed`, `map_sight` |
+| Travel | `party_speed`, `map_sight`, `sea_speed` (War Sails) |
+| Ships and naval battle (War Sails) | `ship_damage_taken` (your ships, from rams and open-sea wear), `naval_troop_damage`, `naval_troop_damage_taken` (your troops, not heroes, in naval battles). Percent; `-0.10` on a `_taken` stat is 10% less. |
 | Provisions | `provisions_use`, `provisions_capacity`, `provisions_terrain_cost`, `provisions_price` |
 | The company | `party_morale`, `party_healing`, `roster_capacity` |
 | Bands | `band_unit_cap`, `band_recruit_cost`, `band_refill_cost`, `band_grow_cost` |
@@ -873,9 +893,11 @@ Bonuses in artifacts, buildings, attachments and `add_modifier` effects use thes
 | Troop damage | `troop_damage`, `troop_damage_taken`, each also per kind with `_infantry`, `_archers`, `_cavalry`, `_horse_archers` or `_veterans` (for example `troop_damage_archers`). Also `battle_deaths_infantry` and the rest |
 | Contracts | `contract_gold`, `contract_prestige`, each also per contract type with `_beat_parties`, `_deliver`, `_escort` or `_missive` |
 | Prestige | `prestige_gain`, `prestige_daily` |
-| The adventurer | `hero_hit_points`, `hero_skill_xp` |
+| The adventurer | `hero_hit_points`, `hero_skill_xp`, `hero_skill_charm` (flat Charm, in Charm checks and the game's persuasion) |
+| Persuasion | `persuasion_chance` and `persuasion_critical_failure` (percentages; the game's persuasion arguments and LOA's Charm checks use the first, only the game's persuasion uses the second) |
 | Party heroes in battle | `party_hero_hit_points` (flat, you and the heroes riding with you), and percentages of a skill with `party_hero_skill_one_handed`, `_two_handed`, `_polearm`, `_bow`, `_crossbow`, `_throwing`, `_riding` or `_athletics` |
 | Personal combat | `personal_<weapon>_damage` and `personal_<weapon>_speed` with `one_handed`, `two_handed`, `polearm`, `bow`, `crossbow` or `throwing`. `personal_<weapon>_accuracy` is available for bows, crossbows and throwing. Crossbow speed affects reload time. Other percentage stats are `personal_foot_speed`, `personal_mount_speed`, `personal_mount_maneuver`, `personal_knockback_resistance`, `personal_knockdown_resistance`, `personal_dismount_resistance` and `personal_sneak_damage`. |
+| Personal gear and mount | Percentages: `personal_missile_speed`, `personal_handling`, `personal_weapon_weight` (negative is lighter), `personal_shield_hit_points`, `personal_mount_charge` and `personal_mount_hit_points`. `personal_ammunition` is flat: extra arrows, bolts or throwing weapons. Weapon length cannot be changed; it is fixed by the item. |
 | Troops and weapons in battle | `troop_hit_points` (flat), also per kind like the troop damage stats (for example `troop_hit_points_infantry`). Percentages: `swing_damage_one_handed`, `swing_damage_two_handed`, `swing_damage_polearm`, `thrust_damage_polearm` and `cavalry_mount_speed` |
 | Companions | `companion_limit` and `companion_hit_points` use flat values. Use percentages for `companion_skill_xp` and `companion_damage`. |
 | Artifacts | `artifact_wear`, `artifact_repair_cost` |
@@ -887,15 +909,17 @@ Bonuses in artifacts, buildings, attachments and `add_modifier` effects use thes
 
 Use inside `<ShowIf>`, `<ValidIf>`, scopes and `condition` objectives, combined with `<All>`, `<Any>` and `<Not>`:
 
-`activity_active`, `activity_available`, `activity_enabled`, `activity_phase_is`, `activity_progress_at_least`, `activity_pursuit_is`, `activity_risk_is`, `activity_terrain_is`, `artifacts_at_least`, `band_unlocked`, `bandits_near`, `bands_enabled`, `campaign_founder_is_female`, `can_abandon_realm`, `can_found_realm`, `can_restore_kingdom`, `chain_active`, `chain_ended`, `clan_tier_at_least`, `crime_at_least`, `culture_fiefs_at_least`, `culture_is`, `culture_kingdoms_at_most`, `fiefs_at_least`, `gold_at_least`, `has_artifact`, `has_favour`, `has_flag`, `has_heir_candidates`, `has_hired_adventurer`, `heirs_enabled`, `in_settlement`, `is_adventurer`, `is_npc_adventurer`, `knows_secret`, `landing_enabled`, `men_at_least`, `npc_adventurers_enabled`, `prestige_at_least`, `provisions_at_least`, `rare_window`, `relation_at_least`, `restoration_enabled`, `scripted`, `serves_no_liege`, `settlement_at_war`, `settlement_owner_is`, `settlement_stat`, `skill_at_least`, `terrain_is`, `trait_at_least`, `trait_at_most`, `villages_raided`.
+`can_court`, `can_afford_bride`, `can_form_caravan`, `can_receive_ship`, `weather_is`, `activity_active`, `activity_available`, `activity_enabled`, `activity_phase_is`, `activity_progress_at_least`, `activity_pursuit_is`, `activity_risk_is`, `activity_terrain_is`, `artifacts_at_least`, `attribute_at_least`, `band_unlocked`, `bandits_near`, `bands_enabled`, `campaign_founder_is_female`, `can_abandon_realm`, `can_found_realm`, `can_swear_fealty`, `can_restore_kingdom`, `can_sponsor_company`, `chain_active`, `chain_ended`, `clan_tier_at_least`, `crime_at_least`, `culture_fiefs_at_least`, `culture_is`, `culture_kingdoms_at_most`, `fiefs_at_least`, `focus_at_least`, `gold_at_least`, `has_artifact`, `has_favour`, `has_flag`, `has_heir_candidates`, `has_hired_adventurer`, `heirs_enabled`, `in_settlement`, `is_adventurer`, `is_npc_adventurer`, `knows_secret`, `landing_enabled`, `men_at_least`, `npc_adventurers_enabled`, `prestige_at_least`, `provisions_at_least`, `rare_window`, `relation_at_least`, `restoration_enabled`, `scripted`, `serves_no_liege`, `settlement_at_war`, `settlement_owner_is`, `settlement_stat`, `skill_at_least`, `terrain_is`, `trait_at_least`, `trait_at_most`, `villages_raided`.
 
 ### Effects
 
 Use inside `<Effects>`, `<OnFailure>`, `<OnStart>`, `<OnAccept>`, `<OnSuccess>`, `<OnExpire>`, `<OnFail>` and `<Branch>`:
 
-`abandon_realm`, `add_activity_progress`, `add_activity_rewards`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `change_settlement_owner`, `choose_activity_pursuit`, `clear_flag`, `declare_war_on_culture_holders`, `end_activity`, `end_contract`, `expose_secret`, `found_realm`, `give_activity_trophy`, `give_artifact`, `give_random_artifact`, `hire_npc_adventurer`, `name_heir`, `restore_kingdom`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `set_npc_adventurer_hostile`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `start_activity`, `start_chain`, `start_event`, `unlock_band`, `use_favour`, `wound_troops`.
+`form_caravan`, `marry_hero`, `give_ship`, `abandon_realm`, `add_activity_progress`, `add_activity_rewards`, `add_crime`, `add_favour`, `add_gold`, `add_modifier`, `add_prestige`, `add_provisions`, `add_renown`, `add_trait_xp`, `change_power`, `change_relation`, `change_settlement`, `change_settlement_owner`, `choose_activity_pursuit`, `clear_flag`, `declare_war_on_culture_holders`, `end_activity`, `end_contract`, `expose_secret`, `found_realm`, `give_activity_trophy`, `give_artifact`, `give_random_artifact`, `hire_npc_adventurer`, `name_heir`, `restore_kingdom`, `reveal_secret`, `scripted`, `secret_to_favour`, `set_flag`, `set_npc_adventurer_hostile`, `spawn_npc_adventurer`, `spawn_party`, `spawn_patrol`, `sponsor_company`, `start_activity`, `start_chain`, `start_event`, `swear_fealty`, `unlock_band`, `use_favour`, `wound_troops`.
 
 The attributes each one takes are in `schemas/shared/Scripting.xsd`, and LOA's own content uses every one of them. Search `src/LOA.Content` for `type="add_modifier"` (or any other name) to see it in use.
+
+**Attributes, focus and items.** `add_attribute` (`attribute`, `value`) and `add_focus` (`skill`, `value`) raise a chosen attribute or skill focus up to the game's limits of 10 and 5; `add_attribute_points` and `add_focus_points` give unspent points. `attribute_at_least` and `focus_at_least` check them. Attribute ids are `vigor`, `control`, `endurance`, `cunning`, `social` and `intelligence`. `<Effect type="give_item" item="vlandia_sword_1_t2" modifier="masterwork_sword" count="1"/>` gives a chosen game item, with one of the game's item modifiers if you name one.
 
 `flag_count_at_least` checks how many of the space-separated `flags` are active against `value`. `add_gold_by_flags` pays the player `value` gold plus `perFlag` for each active flag. `give_artifact_by_flags` uses that count to index a list of artifact IDs starting at zero. Set `upgradeFlags`, `upgradeAtLeast` and a matching `upgradeArtifacts` list to use an alternate reward table when enough upgrade flags are active.
 
@@ -930,9 +954,9 @@ Use the `town_night` trigger for events rolled once per night while the player's
 
 ### Stealth contracts and pirate bounties
 
-Use `village_rescue` with `<Scene event="pack:clue" />`. The clue uses `waitForSettlement="stop"` and the `learn_villa_entrance` contract action. It unlocks the installed StoryMode villa mission from the target village menu. `prison_break` selects a prisoner held in a native dungeon. `pirate_bounty` tracks a native pirate crew from a port and requires War Sails and a ship at acceptance.
+Use `village_rescue` with `<Scene event="pack:clue" />`. The clue uses `waitForSettlement="stop"` and the `learn_villa_entrance` contract action. It unlocks the installed StoryMode villa mission from the target village menu. `prison_break` selects a prisoner held in a native dungeon. `pirate_bounty` tracks a native pirate crew from a port and requires War Sails and a ship at acceptance. `party_bounty` names a bandit or deserter party that is already on the map near the town, spawns nothing, and is won by defeating that party; the board picks the nearest party big enough for the tier (5 men a tier), deserters first.
 
-On any contract tier, `artifactChance` gives the chance of an additional random artifact on success. `famedChance` and `masterworkChance` are conditional rarity weights after the first roll succeeds. The remainder is the common weight. Use `sea_travel` with `at_sea` for War Sails events rolled while under sail.
+On any contract tier, `renownGain` sets the clan renown paid on success. Left out, levels 1 and 2 pay none and levels 3, 4 and 5 pay 5, 10 and 15. `artifactChance` gives the chance of an additional random artifact on success. `famedChance` and `masterworkChance` are conditional rarity weights after the first roll succeeds. The remainder is the common weight. Use `sea_travel` with `at_sea` for War Sails events rolled while under sail.
 
 ## Locations
 

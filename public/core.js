@@ -307,22 +307,37 @@ export function freshId(packId, base) {
 
 // ---------- known value lists ----------
 
+// Every stat key in LOA's StatKeys.cs.
 export const STATS = [
-  ['Travel', 'party_speed map_sight'],
-  ['Provisions', 'provisions_use provisions_capacity provisions_terrain_cost provisions_price'],
-  ['The company', 'party_morale party_healing roster_capacity'],
-  ['Bands', 'band_unit_cap band_recruit_cost band_refill_cost band_grow_cost'],
-  ['Battle', 'battle_deaths battle_gold battle_loot ransom_value battle_deaths_infantry battle_deaths_archers battle_deaths_cavalry battle_deaths_horse_archers battle_deaths_veterans'],
-  ['Troop damage', 'troop_damage troop_damage_taken troop_damage_infantry troop_damage_archers troop_damage_cavalry troop_damage_horse_archers troop_damage_veterans troop_damage_taken_infantry troop_damage_taken_archers troop_damage_taken_cavalry troop_damage_taken_horse_archers troop_damage_taken_veterans'],
-  ['Contracts', 'contract_gold contract_prestige contract_gold_beat_parties contract_gold_deliver contract_gold_escort contract_gold_missive contract_prestige_beat_parties contract_prestige_deliver contract_prestige_escort contract_prestige_missive'],
+  ['Travel', 'party_speed map_sight sea_speed ford_speed organized_march_speed'],
+  ['Provisions', 'provisions_use provisions_capacity provisions_terrain_cost provisions_price hunting_provisions'],
+  ['The company', 'roster_capacity party_healing party_morale recruit_wages'],
+  ['Bands', 'band_unit_cap band_grow_cost band_recruit_cost band_refill_cost'],
+  ['Battle', 'battle_deaths battle_gold battle_loot ransom_value troop_battle_xp attack_fatalities defence_fatalities siege_progress raid_progress raid_loot retreat_losses troop_battle_xp_infantry troop_battle_xp_archers troop_battle_xp_cavalry troop_battle_xp_horse_archers troop_battle_xp_veterans battle_deaths_infantry battle_deaths_archers battle_deaths_cavalry battle_deaths_horse_archers battle_deaths_veterans'],
+  ['Troop damage', 'naval_troop_damage naval_troop_damage_taken ship_damage_taken protection_companion_damage recruit_damage_taken cultural_defence_damage rough_mixed_damage ford_damage terrain_damage_plains terrain_damage_taken_plains terrain_damage_forest terrain_damage_taken_forest terrain_damage_hills terrain_damage_taken_hills terrain_damage_snow terrain_damage_taken_snow terrain_damage_desert terrain_damage_taken_desert terrain_damage_steppe terrain_damage_taken_steppe terrain_damage_swamp terrain_damage_taken_swamp terrain_damage_river terrain_damage_taken_river troop_damage troop_damage_infantry troop_damage_archers troop_damage_cavalry troop_damage_horse_archers bandit_damage bandit_damage_taken troop_damage_veterans troop_damage_taken troop_damage_taken_infantry troop_damage_taken_archers troop_damage_taken_cavalry troop_damage_taken_horse_archers troop_damage_taken_veterans'],
+  ['Troops and weapons in battle', 'troop_hit_points troop_hit_points_infantry troop_hit_points_archers troop_hit_points_cavalry troop_hit_points_horse_archers troop_hit_points_veterans swing_damage_one_handed swing_damage_two_handed swing_damage_polearm thrust_damage_polearm cavalry_mount_speed'],
+  ['Party heroes in battle', 'party_hero_hit_points party_hero_skill_one_handed party_hero_skill_two_handed party_hero_skill_polearm party_hero_skill_bow party_hero_skill_crossbow party_hero_skill_throwing party_hero_skill_riding party_hero_skill_athletics'],
+  ['Companions', 'companion_limit companion_hit_points companion_skill_xp companion_damage'],
+  ["The hero's weapons", 'personal_one_handed_damage personal_one_handed_speed personal_two_handed_damage personal_two_handed_speed personal_polearm_damage personal_polearm_speed personal_bow_damage personal_bow_speed personal_crossbow_damage personal_crossbow_speed personal_throwing_damage personal_throwing_speed personal_bow_accuracy personal_crossbow_accuracy personal_throwing_accuracy'],
+  ["The hero's body, gear and mount", 'personal_foot_speed personal_mount_speed personal_mount_maneuver personal_missile_speed personal_handling personal_weapon_weight personal_ammunition personal_shield_hit_points personal_mount_charge personal_mount_hit_points personal_knockback_resistance personal_knockdown_resistance personal_dismount_resistance personal_sneak_damage personal_ranged_damage'],
+  ['The adventurer', 'hero_hit_points hero_skill_xp hero_skill_charm'],
+  ['Contracts', 'contract_gold contract_prestige criminal_contract_gold criminal_contract_prestige lawful_contract_prestige contract_gold_beat_parties contract_gold_deliver contract_gold_escort contract_gold_missive contract_prestige_beat_parties contract_prestige_deliver contract_prestige_escort contract_prestige_missive'],
   ['Prestige', 'prestige_gain prestige_daily'],
-  ['The adventurer', 'hero_hit_points hero_skill_xp'],
-  ['Artifacts', 'artifact_wear artifact_repair_cost'],
-  ['The camp', 'camp_slots'],
-  ['Intrigue', 'secret_reveal'],
+  ['Checks and activities', 'roguery_check civil_engineering_check hunting_check hunt_chance'],
+  ['Intrigue and persuasion', 'poetry_check poetry_relation persuasion_chance persuasion_critical_failure secret_reveal'],
+  ['Artifacts', 'artifact_head_armour artifact_body_armour artifact_arm_armour artifact_leg_armour sword_damage artifact_wear artifact_repair_cost'],
+  ['The camp', 'camp_slots camp_build_time'],
 ].map(([area, list]) => ({ area, stats: list.split(' ') }));
+// The keys LOA builds per weapon family (ArtifactWeapons.cs) and per troop kind (TroopWeaponStats.cs).
+const WEAPON_FAMILIES = 'sword dagger axe mace polearm bow crossbow sling javelin throwing_axe throwing_knife'.split(' ');
+const TROOP_KINDS = 'infantry archers cavalry horse_archers veterans'.split(' ');
+STATS.push(
+  { area: 'One kind of weapon', stats: WEAPON_FAMILIES.flatMap((f) => ['damage', 'speed', 'accuracy', 'skill'].map((e) => `artifact_${f}_${e}`)) },
+  { area: 'Troops with one kind of weapon', stats: TROOP_KINDS.flatMap((k) => [`troop_${k}_ammunition`, ...WEAPON_FAMILIES.map((f) => `troop_${k}_${f}_damage`)]) },
+);
 
-export const SKILLS = 'OneHanded TwoHanded Polearm Bow Crossbow Throwing Riding Athletics Crafting Scouting Tactics Roguery Charm Leadership Trade Steward Medicine Engineering'.split(' ');
+export const SKILLS = 'OneHanded TwoHanded Polearm Bow Crossbow Throwing Riding Athletics Crafting Scouting Tactics Roguery Charm Leadership Trade Steward Medicine Engineering Mariner Boatswain Shipmaster'.split(' ');
+export const ATTRIBUTES = 'vigor control endurance cunning social intelligence'.split(' ');
 export const TRAITS = 'mercy valor honor generosity calculating'.split(' ');
 export const CULTURES = 'aserai battania empire khuzait sturgia vlandia nord'.split(' ');
 
@@ -382,6 +397,7 @@ export function suggestions(tag, attr, el) {
   const g = S.raw?.game;
   if (attr === 'stat') for (const s of STATS.flatMap((x) => x.stats)) out.set(s, '');
   if (attr === 'skill') for (const s of SKILLS) out.set(s, '');
+  if (script && attr === 'attribute') for (const a of ATTRIBUTES) out.set(a, '');
   if (attr === 'trait') for (const s of TRAITS) out.set(s, '');
   if (attr === 'culture') {
     if (g?.cultures?.length) for (const c of g.cultures) out.set(c.id, c.name + (c.dlc ? ` (${c.dlc})` : ''));
@@ -397,7 +413,7 @@ export function suggestions(tag, attr, el) {
   if (attr === 'clan' && g) for (const c of g.clans) out.set(`clan:${c.id}`, c.name);
   if (attr === 'template' && g) for (const t of g.partyTemplates) out.set(`party_template:${t}`, '');
   const seen = S.seenValues.get(attr);
-  if (seen && !['text', 'title', 'tooltip', 'resultText', 'failText', 'description', 'story', 'journalText', 'id', 'name'].includes(attr)) {
+  if (seen && !(script && attr === 'attribute') && !['text', 'title', 'tooltip', 'resultText', 'failText', 'description', 'story', 'journalText', 'id', 'name'].includes(attr)) {
     for (const v of seen.keys()) if (!out.has(v) && v.length < 80 && !v.startsWith('{=') && !(script && attr === 'settlement' && v.includes(':'))) out.set(v, '');
   }
   return out;

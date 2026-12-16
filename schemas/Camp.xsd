@@ -213,7 +213,7 @@
             <xs:attribute name="name" type="xs:string" />
             <xs:attribute name="description" type="xs:string" />
             <xs:attribute name="skill" type="xs:string">
-              <xs:annotation><xs:documentation>The main skill, the game's id: OneHanded, TwoHanded, Polearm, Bow, Crossbow, Throwing, Riding, Athletics, Crafting, Tactics, Scouting, Roguery, Charm, Trade, Leadership, Steward, Medicine or Engineering. Needed unless mode="remove".</xs:documentation></xs:annotation>
+              <xs:annotation><xs:documentation>The main skill, the game's id: OneHanded, TwoHanded, Polearm, Bow, Crossbow, Throwing, Riding, Athletics, Crafting, Tactics, Scouting, Roguery, Charm, Trade, Leadership, Steward, Medicine or Engineering, or with War Sails Mariner, Boatswain or Shipmaster (a game without it counts them as 0). Needed unless mode="remove".</xs:documentation></xs:annotation>
             </xs:attribute>
             <xs:attribute name="second_skill" type="xs:string" />
             <xs:attribute name="messenger" type="xs:boolean" />
