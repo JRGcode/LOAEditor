@@ -1,5 +1,13 @@
 LOA Editor is a tool for Life of Adventure (LOA) content that runs on your own computer. Use it to browse what LOA has, write your own stories, events, decisions and artifacts, and package them as a Bannerlord mod to share. You don't need to install anything else.
 
+## New in 1.0.5
+
+For Life of Adventure 1.1.0.
+
+- Skill pickers include the War Sails skills (Mariner, Boatswain, Shipmaster), and attribute pickers list all six attributes.
+- The stat picker lists every stat key LOA knows.
+- New effects and conditions for attributes, focus and chosen items with item modifiers.
+
 ## Download
 
 | Your computer | File |
