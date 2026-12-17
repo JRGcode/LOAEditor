@@ -164,10 +164,31 @@
           </xs:complexType>
         </xs:element>
         <xs:element name="Purpose">
-          <xs:annotation><xs:documentation>A company purpose: a standing bonus and the contracts it favours. Its NameWord lines give a themed company name when the purpose is chosen and the player hasn't named the company.</xs:documentation></xs:annotation>
+          <xs:annotation><xs:documentation>A company purpose: a standing bonus and the contracts it favours. Its OpensBands lines open groups of bands to camp recruitment while the purpose is chosen. Its NameWord lines give a themed company name when the purpose is chosen and the player hasn't named the company.</xs:documentation></xs:annotation>
           <xs:complexType>
             <xs:sequence>
               <xs:element name="Modifier" type="CampModifier" minOccurs="0" maxOccurs="unbounded" />
+              <xs:element name="OpensBands" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation><xs:documentation>While this purpose is chosen, the camp can recruit every band whose group="" matches, up to the highest tier the Barracks tents allow.</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:attribute name="group" use="required">
+                    <xs:simpleType>
+                      <xs:restriction base="xs:string">
+                        <xs:pattern value="[a-z0-9_]+" />
+                      </xs:restriction>
+                    </xs:simpleType>
+                  </xs:attribute>
+                  <xs:attribute name="culture">
+                    <xs:annotation><xs:documentation>any (the default): bands of every culture in the group. own: only bands whose troop is of the hero's culture.</xs:documentation></xs:annotation>
+                    <xs:simpleType>
+                      <xs:restriction base="xs:string">
+                        <xs:enumeration value="any" />
+                        <xs:enumeration value="own" />
+                      </xs:restriction>
+                    </xs:simpleType>
+                  </xs:attribute>
+                </xs:complexType>
+              </xs:element>
               <xs:element name="NameWord" minOccurs="0" maxOccurs="unbounded">
                 <xs:annotation><xs:documentation>A word for a themed company name, "The {first} {second}", such as "The Royal Banner". One of each part is picked at random. A purpose needs words in both parts, or it gives no names.</xs:documentation></xs:annotation>
                 <xs:complexType>

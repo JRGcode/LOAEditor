@@ -79,6 +79,12 @@
       <xs:enumeration value="campaign_founder_is_female" />
       <xs:enumeration value="bands_enabled" />
       <xs:enumeration value="criminal_contracts_at_least" />
+      <xs:enumeration value="lord_contracts_at_least">
+        <xs:annotation><xs:documentation>The player has finished at least value contracts for lords of a culture. Attributes: culture (e.g. "vlandia"), value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="clan_relation_at_least">
+        <xs:annotation><xs:documentation>The player's relation with a clan's leader is at least value (-100 to 100). Fails if the clan is gone or has no living leader. Attributes: clan (e.g. "clan:ghilman"), value.</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="settlement_stat">
         <xs:annotation><xs:documentation>A settlement stat is below a value or at least a value. Attributes: stat (security, loyalty, food, prosperity, hearth or militia), below or at_least, [settlement] (a settlement scope, "town" by default).</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -277,6 +283,9 @@
       <xs:enumeration value="contract_action" />
       <xs:enumeration value="end_contract">
         <xs:annotation><xs:documentation>In an event a contract started, wins or loses that contract now: how a task contract's dilemma settles it. Does nothing elsewhere. Attributes: outcome (success or failure).</xs:documentation></xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="unlock_culture_bands">
+        <xs:annotation><xs:documentation>Lets the camp recruit every recruitable band of a culture, as for the hero's own culture, up to the tier the Barracks tents allow. Attributes: culture (e.g. "vlandia").</xs:documentation></xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="unlock_band">
         <xs:annotation><xs:documentation>Lets the player recruit this band from the camp from now on, whatever its culture or tier. Attributes: band (a band id, e.g. "loa:khuzait_khans_guard").</xs:documentation></xs:annotation>

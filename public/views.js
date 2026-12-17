@@ -88,6 +88,8 @@ const COND = {
   trait_at_least: (e) => `<b>${esc(humanise(e.getAttribute('trait')))}</b> is at least <b>${esc(e.getAttribute('value'))}</b>`,
   trait_at_most: (e) => `<b>${esc(humanise(e.getAttribute('trait')))}</b> is at most <b>${esc(e.getAttribute('value'))}</b>`,
   relation_at_least: (e) => `Relation is at least <b>${esc(e.getAttribute('value'))}</b>`,
+  clan_relation_at_least: (e) => `Relation with the leader of <b>${esc(humanise((e.getAttribute('clan') || '').replace(/^clan:/, '')))}</b> is at least <b>${esc(e.getAttribute('value'))}</b>`,
+  lord_contracts_at_least: (e) => `At least <b>${esc(e.getAttribute('value'))}</b> contracts finished for <b>${esc(humanise((e.getAttribute('culture') || '').replace(/^culture:/, '')))}</b> lords`,
   has_artifact: (e) => `Holds ${idLink(e.getAttribute('artifact'))}${e.getAttribute('equipped') === 'true' ? ' (equipped)' : ''}`,
   artifacts_at_least: (e) => `Holds at least <b>${esc(e.getAttribute('value'))}</b> artifacts`,
   chain_active: (e) => `Story ${idLink(e.getAttribute('chain'))} is running`,
@@ -141,6 +143,7 @@ const EFF = {
   spawn_party: (e) => `Spawn the party ${idLink(e.getAttribute('spawn'))}${e.getAttribute('tier') ? ` (tier ${esc(e.getAttribute('tier'))})` : ''}${e.getAttribute('attack') === 'true' ? ', and it <b class="neg">attacks you at once</b>' : ''}`,
   shift_trait_level: (e) => `${num(e.getAttribute('value')) < 0 ? 'Lower' : 'Raise'} <b>${esc(humanise(e.getAttribute('trait')))}</b> one level`,
   unlock_band: (e) => `Unlock the band ${idLink(e.getAttribute('band'))}`,
+  unlock_culture_bands: (e) => `Open every recruitable band of <b>${esc(humanise((e.getAttribute('culture') || '').replace(/^culture:/, '')))}</b> <span class="muted">(up to the Barracks tier limit)</span>`,
   change_settlement_owner: (e) => `Hand ${placeTxt(e)} and its villages to ${ownerTxt(e)} <span class="muted">(skipped if it is under siege or already theirs)</span>`,
   set_npc_adventurer_hostile: (e) => {
     const who = e.getAttribute('adventurer') ? `${idLink(e.getAttribute('adventurer'))}'s company`
@@ -197,6 +200,12 @@ function genericLine(el) {
   return `<b>${esc(el.nodeName)}</b> ${attrs}`;
 }
 
+// A purpose's <OpensBands>: the band group it lets the company recruit.
+function opensBandsLine(el) {
+  const own = el.getAttribute('culture') === 'own';
+  return `Opens <b>${esc(humanise(el.getAttribute('group') || ''))}</b> bands${own ? ' of the hero\'s own culture' : ' of every culture'} <span class="muted">(up to the Barracks tier limit)</span>`;
+}
+
 // ---------- generic tree ----------
 
 const LONG = new Set(['text', 'description', 'story', 'journalText', 'tooltip', 'resultText', 'failText']);
@@ -219,6 +228,7 @@ export function genericView(el, depth = 0) {
     }
     if (!c.children.length && (c.nodeName === 'Condition' || c.nodeName === 'Effect')) return `<div class="gline">${scriptLine(c)}</div>`;
     if (!c.children.length && ['Modifier', 'Bonus', 'Roll'].includes(c.nodeName)) return `<div class="gline">${modifierLine(c)}</div>`;
+    if (!c.children.length && c.nodeName === 'OpensBands') return `<div class="gline">${opensBandsLine(c)}</div>`;
     return `<details class="gnode" ${depth < 1 ? 'open' : ''}><summary><b>${esc(c.nodeName)}</b> ${esc(nodeTitle(c))}</summary>${genericView(c, depth + 1)}</details>`;
   }).join('');
   return `${rows ? `<table class="attrs">${rows}</table>` : ''}${kids}`;
