@@ -126,6 +126,19 @@ export function startProblems(el) {
   return out;
 }
 
+/** Whether a contract starts this event, itself or through a run of events that lead to it. */
+function startedByContract(id) {
+  const seen = new Set([id]);
+  const queue = [id];
+  while (queue.length) {
+    for (const u of S.usedBy.get(queue.shift()) || []) {
+      if (u.entry.list === 'Contracts/Contract') return true;
+      if (u.entry.list === 'Events/Event' && !seen.has(u.entry.id)) { seen.add(u.entry.id); queue.push(u.entry.id); }
+    }
+  }
+  return false;
+}
+
 /** Guide rules for events. */
 export function eventProblems(el) {
   const out = [];
@@ -137,9 +150,9 @@ export function eventProblems(el) {
   const opts = [...el.querySelectorAll(':scope > Option')];
   if (!opts.length) out.push({ level: 'error', msg: 'An event needs at least one option.' });
   if (opts.length && opts.every((o) => o.querySelector(':scope > ValidIf') || o.querySelector(':scope > ShowIf'))) out.push({ level: 'warn', msg: 'Every option has conditions: give one that is open to everyone.' });
-  // end_contract only works in an event a contract queued
+  // end_contract only works in an event a contract queued, directly or through follow-up events
   const id = el.getAttribute('id');
-  if (el.querySelector('Effect[type="end_contract"]') && id && !(S.usedBy.get(id) || []).some((u) => u.entry.list === 'Contracts/Contract')) {
+  if (el.querySelector('Effect[type="end_contract"]') && id && !startedByContract(id)) {
     out.push({ level: 'warn', msg: "end_contract does nothing here: no contract starts this event. Start it from a task contract's OnAccept." });
   }
   for (const o of opts) if (opts.length > 1 && !o.getAttribute('tooltip') && (o.querySelector(':scope > Effects') || o.querySelector(':scope > Check'))) out.push({ level: 'info', msg: `Option ${o.getAttribute('id')} has no tooltip of its own. LOA lists its effects and odds anyway; write one only to add what they don't say.` });

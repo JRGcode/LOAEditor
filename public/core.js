@@ -177,7 +177,8 @@ export function buildIndex() {
       for (const a of node.attributes) {
         if (node === e.el && a.name === 'id') continue;
         for (const v of refValues(a)) {
-          if (!byId.has(v) || v === e.id) continue;
+          // skip only a true self-reference: a task contract and its dilemma share an id but are different entries
+          if (!byId.has(v) || byId.get(v).every((x) => x === e)) continue;
           // a generated artifact is used through its type
           const key = generated.has(v) ? generated.get(v).type.id : v;
           if (!usedBy.has(key)) usedBy.set(key, []);
