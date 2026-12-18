@@ -143,6 +143,10 @@ const EFF = {
   spawn_party: (e) => `Spawn the party ${idLink(e.getAttribute('spawn'))}${e.getAttribute('tier') ? ` (tier ${esc(e.getAttribute('tier'))})` : ''}${e.getAttribute('attack') === 'true' ? ', and it <b class="neg">attacks you at once</b>' : ''}`,
   shift_trait_level: (e) => `${num(e.getAttribute('value')) < 0 ? 'Lower' : 'Raise'} <b>${esc(humanise(e.getAttribute('trait')))}</b> one level`,
   unlock_band: (e) => `Unlock the band ${idLink(e.getAttribute('band'))}`,
+  artifact_craft: (e) => {
+    const list = (name, fallback) => (e.getAttribute(name) || fallback).trim().split(/\s+/).map((v) => Number(v).toLocaleString()).join(' / ');
+    return `Open the smith's made-to-order pages: pick an artifact type, rarity and bonuses <span class="muted">(base ${esc(list('prices', '2500 45000 110000 180000'))}; each named bonus +${esc(list('bonusPrices', '750 6000 15000 25000'))} denars, common to illustrious)</span>`;
+  },
   unlock_culture_bands: (e) => `Open every recruitable band of <b>${esc(humanise((e.getAttribute('culture') || '').replace(/^culture:/, '')))}</b> <span class="muted">(up to the Barracks tier limit)</span>`,
   change_settlement_owner: (e) => `Hand ${placeTxt(e)} and its villages to ${ownerTxt(e)} <span class="muted">(skipped if it is under siege or already theirs)</span>`,
   set_npc_adventurer_hostile: (e) => {

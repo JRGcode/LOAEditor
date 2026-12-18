@@ -367,6 +367,9 @@
       <xs:enumeration value="offer_smith_artifacts">
         <xs:annotation><xs:documentation>Draws the smith's three artifacts and opens an event to show them. Attributes: event, [famedChance], [masterworkChance].</xs:documentation></xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="artifact_craft">
+        <xs:annotation><xs:documentation>Opens the smith's made-to-order pages: the player picks an artifact type, its rarity and each bonus, then pays. Named bonuses cost extra; ones left to the smith are free. Attributes: [prices], [bonusPrices].</xs:documentation></xs:annotation>
+      </xs:enumeration>
       <xs:enumeration value="buy_smith_artifact">
         <xs:annotation><xs:documentation>Buys one of the smith's offered artifacts. Attributes: value (1 to 3).</xs:documentation></xs:annotation>
       </xs:enumeration>
@@ -496,6 +499,12 @@
     <xs:attribute name="chance" type="xs:decimal" />
     <xs:attribute name="famedChance" type="xs:decimal" />
     <xs:attribute name="masterworkChance" type="xs:decimal" />
+    <xs:attribute name="prices" type="xs:string">
+      <xs:annotation><xs:documentation>For artifact_craft: four whole numbers of denars, common to illustrious, the price with every bonus left to the smith.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="bonusPrices" type="xs:string">
+      <xs:annotation><xs:documentation>For artifact_craft: four whole numbers of denars, common to illustrious, added for each bonus the player names.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="outcome" type="xs:string">
       <xs:annotation><xs:documentation>success, failure or cancel, for end_contract.</xs:documentation></xs:annotation>
     </xs:attribute>

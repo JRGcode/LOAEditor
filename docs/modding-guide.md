@@ -378,6 +378,19 @@ Set `purposes` to a space-separated list of camp purpose ids. A match triples th
 
 Use `at_artifact_smith` to check town smith access and `offer_smith_artifacts` to open a follow-up dilemma. The effect prepares three randomized artifacts, using `famedChance` and `masterworkChance` as fractions of all rolls. The remaining chance is common. An event option can use `can_buy_smith_artifact` and `buy_smith_artifact` with `value` from 1 to 3 to check and buy the corresponding offer. See [the shipped smith dilemma](../src/LOA.Content/ModuleData/LOA/events/artifact_commissions.xml).
 
+To let the player have an artifact made to order, give a decision the `artifact_craft` effect. It opens a run of pages with no outcome screen between them: the kind of piece (weapons, armour, regalia and trinkets, or camp pieces), the type, the rarity, then one page for each bonus slot. A common piece has one slot, masterwork two, famed three and illustrious four, capped at the bonuses the type can carry. On each slot the player either names a bonus from the type's rolls, which adds that rarity's bonus price, or leaves it to the smith at no extra cost. Named bonuses still roll their size within the type's range. Choosing the last slot pays and makes the artifact. Only types that turn up as random finds can be made, so books and trophies can't.
+
+`prices` and `bonusPrices` each take four whole numbers of denars, common to illustrious. Leave them out to use `2500 45000 110000 180000` and `750 6000 15000 25000`.
+
+```xml
+<Decision id="mypack:craft_artifact" cooldownDays="1" art="LOA/LoaArt/decision/craft_artifact"
+          title="{=mypack_craft_title}Have an Artifact Made" text="{=mypack_craft_text}...">
+  <ShowIf><All><Condition type="artifacts_available" /><Condition type="in_settlement" kind="town" /></All></ShowIf>
+  <ValidIf><Condition type="gold_at_least" value="2500" /></ValidIf>
+  <Effects><Effect type="artifact_craft" prices="2500 45000 110000 180000" bonusPrices="750 6000 15000 25000" /></Effects>
+</Decision>
+```
+
 ### 4.3 Leveled traits in dilemmas
 
 Use `add_leveled_trait_xp` in an option's `<Effects>` to award XP on success, or in `<OnFailure>` if the character should learn from a setback. Use `leveled_trait_at_least` under `<ShowIf>` to add a trait-specific choice, or under `<ValidIf>` to show the choice disabled until the rank is earned. Leave at least one choice open to every character. A hero owns a trait once they pick it in the LOA Character Creator or gain XP in it, and only owned traits count contracts or show by name in the camp's Traits tab (the rest show as "?" rows). So `add_leveled_trait_xp` also teaches a trait the hero lacked. A rank of 0 checks that the hero owns the trait.
