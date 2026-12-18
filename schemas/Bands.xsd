@@ -64,7 +64,7 @@
             </xs:attribute>
             <xs:attribute name="bandit" type="xs:boolean" />
             <xs:attribute name="group">
-              <xs:annotation><xs:documentation>A band group, such as mercenary, caravan, militia, noble, sea or forest. A camp purpose's &lt;OpensBands group=""&gt; opens every band in its group to recruitment while it is chosen.</xs:documentation></xs:annotation>
+              <xs:annotation><xs:documentation>A band group, such as mercenary, caravan, militia, noble, sea or regional_bandits. A camp purpose's &lt;OpensBands group=""&gt; opens every band in its group to recruitment while it is chosen; with culture="own", only those for the hero's culture (the band's cultures, or else its troop's culture).</xs:documentation></xs:annotation>
               <xs:simpleType>
                 <xs:restriction base="xs:string">
                   <xs:pattern value="[a-z0-9_]+" />
