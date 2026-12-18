@@ -24,7 +24,12 @@
     <xs:attribute name="category" type="xs:string">
       <xs:annotation><xs:documentation>The heading it is listed under, e.g. "company", "camp", "story".</xs:documentation></xs:annotation>
     </xs:attribute>
-    <xs:attribute name="cultureSection" type="xs:string" />
+    <xs:attribute name="cultureSection" type="xs:string">
+      <xs:annotation><xs:documentation>"{=..}Khuzait": lists the decision under that culture's heading, below any section headings and above Major Decisions.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="section" type="xs:string">
+      <xs:annotation><xs:documentation>"{=..}Activities": lists the decision under its own heading, at the top of the Decisions tab. Wins over cultureSection and major.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="cooldownDays" type="xs:nonNegativeInteger" />
     <xs:attribute name="icon" type="xs:string" />
     <xs:attribute name="art" type="xs:string" />
