@@ -1,14 +1,13 @@
 LOA Editor is a tool for Life of Adventure (LOA) content that runs on your own computer. Use it to browse what LOA has, write your own stories, events, decisions and artifacts, and package them as a Bannerlord mod to share. You don't need to install anything else.
 
-## New in 1.0.6
+## New in 1.0.7
 
-For Life of Adventure 1.2.0.
+For Life of Adventure 1.3.0.
 
-- The new contract types: trade profit runs, scouting an army, meeting a contact in disguise and jobs inside a town house, each with a summary of how it's won.
-- Quiet hideout contracts, castle deliveries, price-survey tours and the `men_at_most` condition for small-company jobs.
-- Summaries of how ten older contract types are won, from scholar tours to tournaments.
-- New checks that match what LOA rejects: a house job needs its scene, a tour contract needs its stops, trade and scouting tiers need an amount, and `quiet` and castle targets go only where LOA allows them.
-- Fixed false warnings on task contracts and their dilemmas when the two share an id, on castle and village tasks, and on `end_contract` in a contract dilemma's follow-up events.
+- Artifacts made to order: the `artifact_craft` effect, shown as a readable line with its base and per-bonus prices.
+- Band variety: `<OpensBands>` on camp purposes, regional bandit gangs, and the `lord_contracts_at_least`, `clan_relation_at_least` and `unlock_culture_bands` scripts, each with a readable summary.
+- LOA's new decision `section` attribute, which gives a decision a heading of its own on the Decisions tab.
+- Schemas and modding guide brought up to date with LOA 1.3.0.
 
 ## Download
 
